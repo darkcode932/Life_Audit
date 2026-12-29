@@ -34,10 +34,13 @@ Most people jump straight into creating a Vision Board without first measuring w
   - FR: `Copyright to Russel Atebede — Tous droits réservés`
   - EN: `Copyright to Russel Atebede — All rights reserved`
 - **Optional Interactive Vision Board (`Act 6`, `@iabyclara` style):** Triggered voluntarily from Act 5 once the audit is done (pre-seeded from Act 4 priorities, fully customizable): envelope reveal (*"Ma vision [N+1]"*), polaroid moodboard strip, Jan–Dec timeline + global `%`, mantra banner, and interactive goal cards with 6 selectable illustrated SVG gauges (piggy bank, growing plant, journey route, session dots, memory jar, milestone shelf), quick increment buttons, and checkable steps — persisted in the same private local vault & backups.
-- **Privacy-First & Client-Side Security (Zero Accounts):**
+- **Privacy-First & Invisible Security (Zero Accounts, Zero Jargon):**
   - 100% local-first (`localStorage` auto-save). Zero personal reflection data ever leaves the browser.
-  - Optional local encryption vault (AES-256-GCM via Web Crypto API with user passphrase) to protect stored browser data and exported `.lifeaudit.json` backups on shared devices.
-  - Instant "Privacy Curtain" screen blur toggle, 1-click full device data wipe, strict HTTP security headers (CSP, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`), and strict Zod schema validation on imported backup files.
+  - **Silent automatic AES-256-GCM encryption at rest** in `localStorage` via Web Crypto API using an auto-generated local device key (never shown to the user, zero passphrases or technical "AES-256" / "Discret" badges that could trigger anxiety).
+  - Calm, human-friendly **Backup / Data menu** (Import `.json`, Export `.json`, Reset local data) + strict HTTP security headers (CSP, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`), strict Zod schema validation (`<= 512 KB`, prototype-pollution-safe), and zero `dangerouslySetInnerHTML`.
+- **Global World Currency Selector (Finances & Vision Board):**
+  - User chooses freely among **all ISO 4217 world currencies**, with **XOF (F CFA — BCEAO)**, **XAF (F CFA — BEAC)**, **EUR (€ — Euro)**, and **USD ($ — US Dollar)** pinned at the top in priority order.
+- **Optional Interactive Vision Board (`Act 6`, aligned with `.agents/skills/vision-board`):** Triggered voluntarily from Act 5 once the audit is done (pre-seeded from Act 4 priorities, fully customizable): cream wax-seal heart envelope (*"Ma vision [N+1]"*), Polaroid photo collage, 0–100% ruler with live `"↑ aujourd'hui"` pace marker, clickable daily taped sticky note, and interactive goal cards with **7 animated SVG gauges** (`piggy`, `plant`, `film`, `team`, `plane`, `stamps`, `jar`), quick `+`/`−` buttons, checkable steps (50/50 progress formula), `"Atteint !"` stamp, and Undo toast — persisted in the same silent encrypted local store & `.json` backups.
 - **Responsive Design:** Equally refined and tactile on mobile phones (`375px+`), tablets, and wide desktops (`1440px+`).
 - **Figma-First Visual Validation:** Create a Figma file in `Russel Atebede's team` presenting the design system and key Desktop & Mobile screens in both themes for review before implementing the UI.
 - **Production Deployment:** Clean GitHub repo `darkcode932/Life_Audit` deployed live on Vercel.
@@ -115,16 +118,15 @@ Three architectural approaches were evaluated during brainstorming:
 
 ### Global Chrome
 - **Top Bar (minimal, translucent backdrop, sticky):**
-  - Left: `Life_Audit` serif wordmark (clicking returns to Threshold or confirms navigation without data loss) + current year badge (`2026 → 2027`).
-  - Center (Acts 1–5): Subtle 5-act stepper (clickable to jump to any already-visited act).
-  - Right:
-    - **Privacy Curtain button** (eye-off icon, keyboard shortcut `Alt+P`): instantly blurs all reflection content behind a calm frosted veil ("Mode discret activé — cliquez pour reprendre").
-    - **Vault / Data button** (shield/lock icon): opens drawer/modal to enable/change passphrase encryption, export `.json`, import `.json`, or wipe all device data.
+  - Left: `Life_Audit` serif wordmark + current year badge (`2026 → 2027`).
+  - Center (Acts 1–6): Subtle act stepper (clickable to jump to any already-visited act).
+  - Right (calm, zero technical jargon):
     - **Theme toggle**: smooth sun/flame icon switching *Papier & Encre* ↔ *Clair-obscur & Bougie*.
     - **Language toggle**: crisp `FR | EN` pill switching all text live.
-- **Footer (persistent across all screens):**
+    - **Backup / Data button** (subtle bookmark/download icon): opens a calm modal to Export `.json`, Import `.json` (or prior-year archive), or Reset this device's data.
+- **Footer (persistent across all screens, discreet `11px` muted editorial type):**
   - `Copyright to Russel Atebede — Tous droits réservés` (FR) / `Copyright to Russel Atebede — All rights reserved` (EN).
-  - Discreet trust line: `100 % privé · Stocké uniquement sur votre appareil` / `100% private · Stored only on your device`.
+  - Discreet trust line: `Privé · Reste sur votre appareil` / `Private · Stays on your device`.
 
 ### Act 0 — Le Seuil / The Threshold
 - Full-height editorial welcome stage.
@@ -224,6 +226,7 @@ Three architectural approaches were evaluated during brainstorming:
 export interface LifeAuditData {
   schemaVersion: 1;
   auditYear: number;          // e.g. 2026 (projects auditYear + 1)
+  currency: string;           // ISO 4217 code (default "XOF"; XOF, XAF, EUR, USD pinned first + all world currencies)
   userName: string;           // optional, max 60 chars
   updatedAt: string;          // ISO timestamp
   wordOfPastYear: string;     // optional, max 60 chars
@@ -237,7 +240,7 @@ export interface LifeAuditData {
     start: string;            // max 500 chars
   };
   priorities: PriorityPlan[]; // 0..4 items referencing active domain ids
-  visionBoard?: VisionBoardState; // optional Act 6 interactive board (@iabyclara style)
+  visionBoard?: VisionBoardState; // optional Act 6 interactive board (aligned with vision-board skill)
   previousYearOverlay?: {     // optional imported prior-year scores for comparison
     year: number;
     scoresByDomainId: Record<string, number>;
@@ -245,12 +248,13 @@ export interface LifeAuditData {
 }
 
 export type GaugeVariant =
-  | "piggybank"
+  | "piggy"
   | "plant"
-  | "journey"
-  | "sessions"
-  | "jar"
-  | "shelf";
+  | "film"
+  | "team"
+  | "plane"
+  | "stamps"
+  | "jar";
 
 export interface VisionGoalStep {
   id: string;
@@ -267,15 +271,15 @@ export interface VisionGoalCard {
   currentValue: number;
   targetValue: number;
   unit: string;
-  incrementStep: number;
-  photoDataUrl?: string; // optional client-compressed thumbnail
+  incrementSteps: number[]; // 1..3 quick "+" buttons
+  photos: string[];         // 0..3 client-compressed data URLs
   steps: VisionGoalStep[];
 }
 
 export interface VisionBoardState {
   envelopeOpened: boolean;
-  mantra: string;
-  polaroids: Array<{ id: string; caption: string; imageDataUrl?: string; tone: string }>;
+  lede: string;
+  dailyNotes: string[];
   goals: VisionGoalCard[];
 }
 ```
