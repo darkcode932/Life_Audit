@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Minus, Plus, RotateCcw, Upload } from "lucide-react";
+import { ArrowRight, LayoutGrid, Minus, Plus, RotateCcw, Upload } from "lucide-react";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { useAuditStore } from "@/lib/state/useAuditStore";
 import { MAX_AUDIT_YEAR, MIN_AUDIT_YEAR } from "@/lib/defaults";
@@ -10,11 +10,12 @@ import { MAX_AUDIT_YEAR, MIN_AUDIT_YEAR } from "@/lib/defaults";
 interface Act0ThresholdProps {
   onNext: () => void;
   onOpenBackup: () => void;
+  onOpenVisionBoard?: () => void;
 }
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export function Act0Threshold({ onNext, onOpenBackup }: Act0ThresholdProps) {
+export function Act0Threshold({ onNext, onOpenBackup, onOpenVisionBoard }: Act0ThresholdProps) {
   const { dict } = useLocale();
   const {
     audit,
@@ -149,6 +150,17 @@ export function Act0Threshold({ onNext, onOpenBackup }: Act0ThresholdProps) {
               className="editorial-surface h-12 px-5 rounded-xl text-xs font-medium cursor-pointer hover:opacity-85"
             >
               {dict.threshold.newAuditCta}
+            </button>
+          )}
+
+          {onOpenVisionBoard && (
+            <button
+              type="button"
+              onClick={onOpenVisionBoard}
+              className="editorial-surface h-12 px-5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" style={{ color: "var(--accent-primary)" }} />
+              <span>{dict.acts.vision}</span>
             </button>
           )}
         </div>

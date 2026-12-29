@@ -29,7 +29,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <TopBar onOpenBackup={() => setBackupOpen(true)} />
+      <TopBar onOpenBackup={() => setBackupOpen(true)} onOpenVisionBoard={openVisionBoard} />
 
       <main className="flex-1 w-full">
         <AnimatePresence mode="wait">
@@ -41,7 +41,11 @@ export default function HomePage() {
             transition={{ duration: 0.38, ease: EASE }}
           >
             {currentAct === 0 && (
-              <Act0Threshold onNext={() => setAct(1)} onOpenBackup={() => setBackupOpen(true)} />
+              <Act0Threshold
+                onNext={() => setAct(1)}
+                onOpenBackup={() => setBackupOpen(true)}
+                onOpenVisionBoard={openVisionBoard}
+              />
             )}
             {currentAct === 1 && (
               <Act1PresentWheel onBack={() => setAct(0)} onNext={() => setAct(2)} />

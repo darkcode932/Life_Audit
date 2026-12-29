@@ -2,11 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Check, ImagePlus, Mail, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ImagePlus, LayoutGrid, Mail, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import type { GaugeVariant, VisionGoalCard } from "@/types/audit";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { useAuditStore } from "@/lib/state/useAuditStore";
 import { GoalGauge } from "@/components/vision/GoalGauge";
+import { MosaicWallpaperStudio } from "@/components/vision/MosaicWallpaperStudio";
 import { CurrencyPicker } from "@/components/chrome/CurrencyPicker";
 import { formatCurrencySymbol } from "@/lib/currencies";
 
@@ -57,6 +58,7 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
   const { audit, initVisionBoardFromAudit, updateVisionBoard, setCurrency } = useAuditStore();
 
   const [noteIdx, setNoteIdx] = useState(0);
+  const [activeTab, setActiveTab] = useState<"goals" | "mosaic">("goals");
   const [editingGoal, setEditingGoal] = useState<VisionGoalCard | null>(null);
   const [creatingNew, setCreatingNew] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -183,15 +185,29 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
           {dict.act6.envelopeHint}
         </p>
 
-        <button
-          type="button"
-          onClick={onBackToReport}
-          className="text-xs inline-flex items-center gap-1.5 cursor-pointer hover:underline"
-          style={{ color: "var(--ink-muted)" }}
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{dict.act6.backToReport}</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              updateVisionBoard((prev) => ({ ...prev, envelopeOpened: true }));
+              setActiveTab("mosaic");
+            }}
+            className="editorial-surface h-10 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" style={{ color: "var(--accent-primary)" }} />
+            <span>{dict.act6.openMosaicDirectly}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onBackToReport}
+            className="text-xs inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+            style={{ color: "var(--ink-muted)" }}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{dict.act6.backToReport}</span>
+          </button>
+        </div>
       </section>
     );
   }
@@ -245,7 +261,49 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
 
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-8">
-      {/* Top Polaroid Collage Strip */}
+      {/* Dedicated Vision Board Mode Switcher: Interactive Goals vs Mosaic Wallpaper Studio */}
+      <div className="flex justify-center">
+        <div
+          role="tablist"
+          aria-label={dict.acts.vision}
+          className="editorial-surface p-1 rounded-full inline-flex items-center gap-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "goals"}
+            onClick={() => setActiveTab("goals")}
+            className="h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            style={{
+              backgroundColor: activeTab === "goals" ? "var(--accent-primary)" : "transparent",
+              color: activeTab === "goals" ? "var(--accent-primary-fg)" : "var(--ink-secondary)",
+            }}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{dict.act6.tabGoals}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "mosaic"}
+            onClick={() => setActiveTab("mosaic")}
+            className="h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            style={{
+              backgroundColor: activeTab === "mosaic" ? "var(--accent-primary)" : "transparent",
+              color: activeTab === "mosaic" ? "var(--accent-primary-fg)" : "var(--ink-secondary)",
+            }}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>{dict.act6.tabMosaic}</span>
+          </button>
+        </div>
+      </div>
+
+      {activeTab === "mosaic" ? (
+        <MosaicWallpaperStudio />
+      ) : (
+        <>
+          {/* Top Polaroid Collage Strip */}
       {allPhotos.length > 0 && (
         <div className="flex flex-wrap justify-center gap-3 pb-2">
           {allPhotos.map((src, idx) => (
@@ -580,6 +638,8 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
           <span>{dict.act6.backToReport}</span>
         </button>
       </div>
+        </>
+      )}
 
       <input
         ref={fileInputRef}

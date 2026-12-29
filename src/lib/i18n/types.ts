@@ -193,8 +193,40 @@ export interface Dictionary {
     goalUpdatedToast: string;
     goalAchievedToast: string;
     halfwayToast: string;
+    tabGoals: string;
+    tabMosaic: string;
+    openMosaicDirectly: string;
     gauges: Record<GaugeVariant, string>;
     defaultDailyNotes: string[];
+  };
+  mosaic: {
+    studioTitle: string;
+    studioLead: string;
+    photosUnit: string;
+    uploadBtn: string;
+    importFromGoalsBtn: string;
+    clearAllBtn: string;
+    dropHint: string;
+    formatLabel: string;
+    formatPc: string;
+    formatMobile: string;
+    themeLabel: string;
+    themes: {
+      night: string;
+      paper: string;
+      pure: string;
+    };
+    titleInputLabel: string;
+    mantraInputLabel: string;
+    keywordsInputLabel: string;
+    defaultMantra: string;
+    defaultKeywords: string;
+    downloadPcBtn: string;
+    downloadMobileBtn: string;
+    exporting: string;
+    previewLabel: string;
+    emptyTitle: string;
+    emptyLead: string;
   };
   backupModal: {
     title: string;

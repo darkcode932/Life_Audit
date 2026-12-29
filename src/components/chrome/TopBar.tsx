@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Archive, Flame, Sun } from "lucide-react";
+import { Archive, Flame, LayoutGrid, Sun } from "lucide-react";
 import type { ActId } from "@/types/audit";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { useTheme } from "@/lib/theme/useTheme";
@@ -9,23 +9,33 @@ import { useAuditStore } from "@/lib/state/useAuditStore";
 
 interface TopBarProps {
   onOpenBackup: () => void;
+  onOpenVisionBoard?: () => void;
 }
 
-export function TopBar({ onOpenBackup }: TopBarProps) {
+export function TopBar({ onOpenBackup, onOpenVisionBoard }: TopBarProps) {
   const { locale, toggleLocale, dict } = useLocale();
   const { theme, toggleTheme } = useTheme();
-  const { audit, currentAct, visitedActs, setAct } = useAuditStore();
+  const { audit, currentAct, visitedActs, setAct, initVisionBoardFromAudit } = useAuditStore();
 
+  const handleOpenVisionBoard = () => {
+    if (onOpenVisionBoard) {
+      onOpenVisionBoard();
+    } else {
+      initVisionBoardFromAudit(dict);
+      setAct(6);
+    }
+  };
+
+  // Strictly the 5 Acts of the Life Audit — Vision Board lives in its own dedicated space
   const navActs: Array<{ id: ActId; label: string }> = [
     { id: 1, label: dict.acts.wheel },
     { id: 2, label: dict.acts.energy },
     { id: 3, label: dict.acts.projection },
     { id: 4, label: dict.acts.seasons },
     { id: 5, label: dict.acts.report },
-    ...(audit.visionBoard || visitedActs.includes(6)
-      ? [{ id: 6 as ActId, label: dict.acts.vision }]
-      : []),
   ];
+
+  const isVisionActive = currentAct === 6;
 
   return (
     <header
@@ -54,8 +64,8 @@ export function TopBar({ onOpenBackup }: TopBarProps) {
           </span>
         </div>
 
-        {/* Quiet Stepper (desktop, shown once user enters the ritual) */}
-        {currentAct > 0 && (
+        {/* Quiet Stepper (desktop, strictly Acts 1..5 of the Life Audit) */}
+        {currentAct > 0 && currentAct < 6 && (
           <nav aria-label="Progression" className="hidden md:flex items-center gap-5">
             {navActs.map((step, idx) => {
               const isActive = currentAct === step.id;
@@ -80,8 +90,22 @@ export function TopBar({ onOpenBackup }: TopBarProps) {
           </nav>
         )}
 
-        {/* Calm controls: Theme, Language, Backup */}
+        {/* Calm controls: Dedicated Vision Board space, Theme, Language, Backup */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenVisionBoard}
+            aria-current={isVisionActive ? "page" : undefined}
+            className="h-9 px-3 rounded-full border flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors hover:opacity-85"
+            style={{
+              borderColor: isVisionActive ? "var(--accent-primary)" : "var(--border-hairline)",
+              backgroundColor: isVisionActive ? "var(--bg-surface)" : "var(--bg-elevated)",
+              color: isVisionActive ? "var(--accent-primary)" : "var(--ink-primary)",
+            }}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{dict.acts.vision}</span>
+          </button>
           <button
             type="button"
             onClick={toggleTheme}
