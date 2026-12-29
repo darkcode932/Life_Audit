@@ -133,15 +133,17 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [setAudit]);
 
   // Sync URL hash back/forward navigation cleanly
   useEffect(() => {
     if (typeof window === "undefined") return;
     const initial = HASH_TO_ACT[window.location.hash];
     if (initial !== undefined) {
-      setCurrentAct(initial);
-      setVisitedActs((prev) => (prev.includes(initial) ? prev : [...prev, initial]));
+      queueMicrotask(() => {
+        setCurrentAct(initial);
+        setVisitedActs((prev) => (prev.includes(initial) ? prev : [...prev, initial]));
+      });
     }
     const onHash = () => {
       const mapped = HASH_TO_ACT[window.location.hash];
@@ -170,12 +172,15 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, [audit, hydrated]);
 
-  const mutateAudit = useCallback((fn: (prev: LifeAuditData) => LifeAuditData) => {
-    setAudit((prev) => {
-      const next = fn(prev);
-      return { ...next, updatedAt: new Date().toISOString() };
-    });
-  }, []);
+  const mutateAudit = useCallback(
+    (fn: (prev: LifeAuditData) => LifeAuditData) => {
+      setAudit((prev) => {
+        const next = fn(prev);
+        return { ...next, updatedAt: new Date().toISOString() };
+      });
+    },
+    [setAudit]
+  );
 
   const setAct = useCallback((act: ActId) => {
     setCurrentAct(act);
@@ -488,14 +493,17 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
     [mutateAudit]
   );
 
-  const importBackupText = useCallback((raw: string): { ok: true } | { ok: false; message: string } => {
-    const res = parseAndValidateImportText(raw);
-    if (!res.ok) return { ok: false, message: res.message };
-    setAudit(res.data);
-    setStorageCorrupted(false);
-    setHasSavedDraft(true);
-    return { ok: true };
-  }, []);
+  const importBackupText = useCallback(
+    (raw: string): { ok: true } | { ok: false; message: string } => {
+      const res = parseAndValidateImportText(raw);
+      if (!res.ok) return { ok: false, message: res.message };
+      setAudit(res.data);
+      setStorageCorrupted(false);
+      setHasSavedDraft(true);
+      return { ok: true };
+    },
+    [setAudit]
+  );
 
   const attachPreviousYearText = useCallback(
     (raw: string): { ok: true; year: number } | { ok: false; message: string } => {
@@ -517,13 +525,16 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
     [mutateAudit]
   );
 
-  const startFreshAudit = useCallback((year?: number) => {
-    const fresh = createDefaultAudit(year);
-    setAudit(fresh);
-    setStorageCorrupted(false);
-    setCurrentAct(1);
-    setVisitedActs([0, 1]);
-  }, []);
+  const startFreshAudit = useCallback(
+    (year?: number) => {
+      const fresh = createDefaultAudit(year);
+      setAudit(fresh);
+      setStorageCorrupted(false);
+      setCurrentAct(1);
+      setVisitedActs([0, 1]);
+    },
+    [setAudit]
+  );
 
   const wipeDevice = useCallback(() => {
     wipeAllDeviceData();
@@ -532,7 +543,7 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
     setStorageCorrupted(false);
     setCurrentAct(0);
     setVisitedActs([0]);
-  }, []);
+  }, [setAudit]);
 
   const activeDomains = useMemo(() => audit.domains.filter((d) => d.active), [audit.domains]);
 

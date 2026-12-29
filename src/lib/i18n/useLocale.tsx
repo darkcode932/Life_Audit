@@ -20,7 +20,8 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const prefs = loadPrefs();
     if (prefs.locale) {
-      setLocaleState(prefs.locale);
+      const nextLocale = prefs.locale;
+      queueMicrotask(() => setLocaleState(nextLocale));
     }
   }, []);
 

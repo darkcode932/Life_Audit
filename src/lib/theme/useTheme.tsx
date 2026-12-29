@@ -18,16 +18,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const prefs = loadPrefs();
     if (prefs.theme) {
-      setThemeState(prefs.theme);
-      document.documentElement.setAttribute("data-theme", prefs.theme);
+      const nextTheme = prefs.theme;
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      queueMicrotask(() => setThemeState(nextTheme));
       return;
     }
     const attr = document.documentElement.getAttribute("data-theme");
     if (attr === "light" || attr === "dark") {
-      setThemeState(attr);
+      queueMicrotask(() => setThemeState(attr));
     } else if (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches) {
-      setThemeState("dark");
       document.documentElement.setAttribute("data-theme", "dark");
+      queueMicrotask(() => setThemeState("dark"));
     }
   }, []);
 

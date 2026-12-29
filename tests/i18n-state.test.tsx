@@ -75,7 +75,7 @@ describe("AuditProvider, LocaleProvider, and ThemeProvider invariants", () => {
       expect(result.current.togglePriority("love").accepted).toBe(true);
     });
     // 5th priority must be rejected
-    let fifthResult = { accepted: true, reason: undefined as string | undefined };
+    let fifthResult: { accepted: boolean; reason?: string } = { accepted: true };
     act(() => {
       fifthResult = result.current.togglePriority("fun");
     });

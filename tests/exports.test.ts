@@ -65,13 +65,13 @@ describe("Canvas 2D summary poster renderer", () => {
     const fillStyles: string[] = [];
     const coords: number[] = [];
 
+    let currentFillStyle = "";
     const mockCtx = {
-      _fillStyle: "",
       get fillStyle() {
-        return this._fillStyle;
+        return currentFillStyle;
       },
       set fillStyle(v: string) {
-        this._fillStyle = v;
+        currentFillStyle = v;
         fillStyles.push(v);
       },
       strokeStyle: "",
