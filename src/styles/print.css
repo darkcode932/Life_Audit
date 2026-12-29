@@ -1,0 +1,51 @@
+@media print {
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --bg-canvas: #FFFFFF !important;
+    --bg-surface: #F7F4EE !important;
+    --bg-elevated: #FFFFFF !important;
+    --ink-primary: #1D1916 !important;
+    --ink-secondary: #4A433B !important;
+    --ink-muted: #6E655B !important;
+    --border-hairline: rgba(29, 25, 22, 0.18) !important;
+    --accent-primary: #B85D43 !important;
+    --accent-secondary: #4E6B5A !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #1D1916 !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 0;
+    background: #FFFFFF;
+    border-top: 1px solid rgba(29, 25, 22, 0.14);
+    text-align: center;
+    font-size: 10px !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+}
