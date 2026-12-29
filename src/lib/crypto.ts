@@ -103,7 +103,7 @@ export async function decryptWithRawKey(
   }
 
   const plaintext = new TextDecoder().decode(decryptedBuffer);
-  const validated = parseAndValidateImportText(plaintext);
+  const validated = parseAndValidateImportText(plaintext, { skipSizeLimit: true });
   if (!validated.ok) {
     throw new CryptoIntegrityError(`Decrypted payload invalid: ${validated.message}`);
   }

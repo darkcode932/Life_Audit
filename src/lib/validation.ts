@@ -63,7 +63,10 @@ const VisionGoalCardSchema = z
         z
           .string()
           .max(350_000)
-          .refine((u) => u.startsWith("data:image/"), "Only local image data URLs allowed")
+          .refine(
+            (u) => /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(u),
+            "Only raster image data URLs (JPEG, PNG, WebP, GIF) allowed"
+          )
       )
       .max(3),
     steps: z.array(VisionGoalStepSchema).max(8),
@@ -109,6 +112,16 @@ export const LifeAuditDataSchema = z
   })
   .strict()
   .superRefine((data, ctx) => {
+    const seenDomainIds = new Set<string>();
+    for (const d of data.domains) {
+      if (seenDomainIds.has(d.id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Duplicate domain id: ${d.id}`,
+        });
+      }
+      seenDomainIds.add(d.id);
+    }
     const activeDomains = data.domains.filter((d) => d.active);
     if (activeDomains.length < MIN_ACTIVE_DOMAINS || activeDomains.length > MAX_ACTIVE_DOMAINS) {
       ctx.addIssue({
@@ -117,6 +130,7 @@ export const LifeAuditDataSchema = z
       });
     }
     const activeIds = new Set(activeDomains.map((d) => d.id));
+    const seenPriorityIds = new Set<string>();
     for (const p of data.priorities) {
       if (!activeIds.has(p.domainId)) {
         ctx.addIssue({
@@ -124,6 +138,13 @@ export const LifeAuditDataSchema = z
           message: `Priority references inactive or unknown domain: ${p.domainId}`,
         });
       }
+      if (seenPriorityIds.has(p.domainId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Duplicate priority domain: ${p.domainId}`,
+        });
+      }
+      seenPriorityIds.add(p.domainId);
     }
   });
 
@@ -140,10 +161,15 @@ function containsForbiddenKey(rawText: string): boolean {
   return /"(?:__proto__|constructor|prototype)"\s*:/.test(rawText);
 }
 
-export function parseAndValidateImportText(rawText: string): ValidationResult<LifeAuditData> {
-  const bytes = new TextEncoder().encode(rawText).byteLength;
-  if (bytes > MAX_IMPORT_BYTES) {
-    return { ok: false, code: "FILE_TOO_LARGE", message: "Import file exceeds 512 KB limit." };
+export function parseAndValidateImportText(
+  rawText: string,
+  options?: { skipSizeLimit?: boolean }
+): ValidationResult<LifeAuditData> {
+  if (!options?.skipSizeLimit) {
+    const bytes = new TextEncoder().encode(rawText).byteLength;
+    if (bytes > MAX_IMPORT_BYTES) {
+      return { ok: false, code: "FILE_TOO_LARGE", message: "Import file exceeds 512 KB limit." };
+    }
   }
 
   if (containsForbiddenKey(rawText)) {

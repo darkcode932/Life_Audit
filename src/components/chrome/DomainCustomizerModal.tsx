@@ -16,6 +16,7 @@ export function DomainCustomizerModal({ open, onClose }: DomainCustomizerModalPr
   const { dict } = useLocale();
   const { audit, activeDomains, toggleDomainActive, renameDomain, addCustomDomain } = useAuditStore();
   const [newName, setNewName] = useState("");
+  const [draftLabels, setDraftLabels] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
 
   if (!open) return null;
@@ -94,8 +95,23 @@ export function DomainCustomizerModal({ open, onClose }: DomainCustomizerModalPr
               />
               <input
                 type="text"
-                value={dom.customLabel ?? getDomainDisplayLabel(dom, dict)}
-                onChange={(e) => renameDomain(dom.id, e.target.value)}
+                value={
+                  draftLabels[dom.id] !== undefined
+                    ? draftLabels[dom.id]
+                    : dom.customLabel ?? getDomainDisplayLabel(dom, dict)
+                }
+                onChange={(e) =>
+                  setDraftLabels((prev) => ({ ...prev, [dom.id]: e.target.value.slice(0, 60) }))
+                }
+                onBlur={() => {
+                  if (draftLabels[dom.id] === undefined) return;
+                  renameDomain(dom.id, draftLabels[dom.id]);
+                  setDraftLabels((prev) => {
+                    const copy = { ...prev };
+                    delete copy[dom.id];
+                    return copy;
+                  });
+                }}
                 maxLength={60}
                 className="flex-1 bg-transparent text-sm outline-none"
                 style={{

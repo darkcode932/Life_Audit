@@ -206,6 +206,44 @@ export function Act5FinalReport({ onEdit, onOpenVisionBoard, onOpenBackup }: Act
       {/* Energy & Triptych */}
       <section className="print-avoid-break space-y-4">
         <h2 className="font-editorial text-3xl sm:text-4xl font-medium">{dict.act5.energyTitle}</h2>
+
+        {(audit.energy.energizers.length > 0 || audit.energy.drainers.length > 0) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="editorial-card rounded-2xl p-4 space-y-2">
+              <div className="text-xs font-semibold" style={{ color: "var(--accent-secondary)" }}>
+                {dict.act2.energizersTitle}
+              </div>
+              {audit.energy.energizers.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {audit.energy.energizers.map((item, i) => (
+                    <span key={`en-${i}`} className="editorial-surface rounded-full px-3 py-1 text-xs">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>—</p>
+              )}
+            </div>
+            <div className="editorial-card rounded-2xl p-4 space-y-2">
+              <div className="text-xs font-semibold" style={{ color: "var(--accent-primary)" }}>
+                {dict.act2.drainersTitle}
+              </div>
+              {audit.energy.drainers.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {audit.energy.drainers.map((item, i) => (
+                    <span key={`dr-${i}`} className="editorial-surface rounded-full px-3 py-1 text-xs">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>—</p>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[
             { label: dict.act2.keepLabel, value: audit.energy.keep },

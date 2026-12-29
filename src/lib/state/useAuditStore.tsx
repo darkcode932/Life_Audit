@@ -156,9 +156,9 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  // Debounced silent encrypted auto-save
+  // Debounced silent encrypted auto-save (paused while storageCorrupted awaits explicit reset/import)
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || storageCorrupted) return;
     if (skipFirstSave.current) {
       skipFirstSave.current = false;
       return;
@@ -170,7 +170,7 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
       });
     }, 300);
     return () => clearTimeout(timer);
-  }, [audit, hydrated]);
+  }, [audit, hydrated, storageCorrupted]);
 
   const mutateAudit = useCallback(
     (fn: (prev: LifeAuditData) => LifeAuditData) => {
@@ -267,7 +267,7 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
       if (!clean) return false;
       const prev = auditRef.current;
       const activeCount = prev.domains.filter((d) => d.active).length;
-      if (activeCount >= MAX_ACTIVE_DOMAINS) return false;
+      if (activeCount >= MAX_ACTIVE_DOMAINS || prev.domains.length >= 16) return false;
       const slug =
         "custom_" +
         clean
@@ -416,15 +416,22 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
             ? Math.min(8, extracted ?? 4)
             : extracted ?? 12;
 
+          const isFr = dict.footer.copyright.includes("Tous droits");
           const unit = isFinances
             ? currencySym
             : gauge === "stamps"
-            ? "séances"
+            ? isFr
+              ? "séances"
+              : "sessions"
             : gauge === "plane"
-            ? "étapes"
+            ? isFr
+              ? "étapes"
+              : "stops"
             : gauge === "jar"
             ? "moments"
-            : "jalons";
+            : isFr
+            ? "jalons"
+            : "milestones";
 
           const title =
             plan.intention.trim() ||
@@ -468,7 +475,7 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           visionBoard: {
             envelopeOpened: false,
-            lede: prev.mantraNextYear.trim() || dict.act6.subtitle,
+            lede: prev.mantraNextYear.trim(),
             dailyNotes: personalNotes,
             goals,
           },

@@ -86,7 +86,7 @@ export function Act0Threshold({ onNext, onOpenBackup }: Act0ThresholdProps) {
             <div className="editorial-surface rounded-xl h-11 px-2 flex items-center justify-between">
               <button
                 type="button"
-                aria-label="Année précédente"
+                aria-label={dict.chrome.previous}
                 disabled={audit.auditYear <= MIN_AUDIT_YEAR}
                 onClick={() => setAuditYear(audit.auditYear - 1)}
                 className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer disabled:opacity-30 hover:bg-[var(--bg-elevated)]"
@@ -98,7 +98,7 @@ export function Act0Threshold({ onNext, onOpenBackup }: Act0ThresholdProps) {
               </span>
               <button
                 type="button"
-                aria-label="Année suivante"
+                aria-label={dict.chrome.next}
                 disabled={audit.auditYear >= MAX_AUDIT_YEAR}
                 onClick={() => setAuditYear(audit.auditYear + 1)}
                 className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer disabled:opacity-30 hover:bg-[var(--bg-elevated)]"

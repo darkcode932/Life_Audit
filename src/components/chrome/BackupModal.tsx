@@ -5,6 +5,7 @@ import { Download, Layers, Trash2, Upload, X } from "lucide-react";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { useAuditStore } from "@/lib/state/useAuditStore";
 import { buildBackupFileContent } from "@/lib/storage";
+import { MAX_IMPORT_BYTES } from "@/lib/validation";
 
 interface BackupModalProps {
   open: boolean;
@@ -38,6 +39,13 @@ export function BackupModal({ open, onClose }: BackupModalProps) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      setFeedback({
+        kind: "err",
+        text: `${dict.backupModal.importErrorPrefix} Import file exceeds 512 KB limit.`,
+      });
+      return;
+    }
     const text = await file.text();
     if (mode === "restore") {
       const res = importBackupText(text);

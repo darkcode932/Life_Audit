@@ -7,6 +7,7 @@ import type { GaugeVariant, VisionGoalCard } from "@/types/audit";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { useAuditStore } from "@/lib/state/useAuditStore";
 import { GoalGauge } from "@/components/vision/GoalGauge";
+import { CurrencyPicker } from "@/components/chrome/CurrencyPicker";
 import { formatCurrencySymbol } from "@/lib/currencies";
 
 interface Act6VisionBoardProps {
@@ -27,7 +28,7 @@ function compressPhotoFile(file: File): Promise<string> {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+      const scale = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight));
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -41,7 +42,7 @@ function compressPhotoFile(file: File): Promise<string> {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.74));
+      resolve(canvas.toDataURL("image/jpeg", 0.68));
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -53,7 +54,7 @@ function compressPhotoFile(file: File): Promise<string> {
 
 export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
   const { locale, dict } = useLocale();
-  const { audit, initVisionBoardFromAudit, updateVisionBoard } = useAuditStore();
+  const { audit, initVisionBoardFromAudit, updateVisionBoard, setCurrency } = useAuditStore();
 
   const [noteIdx, setNoteIdx] = useState(0);
   const [editingGoal, setEditingGoal] = useState<VisionGoalCard | null>(null);
@@ -617,7 +618,8 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
         <GoalEditorModal
           goal={editingGoal}
           isNew={creatingNew}
-          currencySymbol={formatCurrencySymbol(audit.currency)}
+          currencyCode={audit.currency}
+          onChangeCurrency={setCurrency}
           onClose={() => setEditingGoal(null)}
           onSave={(saved) => {
             updateVisionBoard((prev) => ({
@@ -644,14 +646,16 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
 interface GoalEditorModalProps {
   goal: VisionGoalCard;
   isNew: boolean;
-  currencySymbol: string;
+  currencyCode: string;
+  onChangeCurrency: (code: string) => void;
   onClose: () => void;
   onSave: (goal: VisionGoalCard) => void;
   onDelete: (id: string) => void;
 }
 
-function GoalEditorModal({ goal, isNew, currencySymbol, onClose, onSave, onDelete }: GoalEditorModalProps) {
+function GoalEditorModal({ goal, isNew, currencyCode, onChangeCurrency, onClose, onSave, onDelete }: GoalEditorModalProps) {
   const { dict } = useLocale();
+  const currencySymbol = formatCurrencySymbol(currencyCode);
   const [tag, setTag] = useState(goal.categoryLabel);
   const [title, setTitle] = useState(goal.title);
   const [gauge, setGauge] = useState<GaugeVariant>(goal.gauge);
@@ -666,25 +670,30 @@ function GoalEditorModal({ goal, isNew, currencySymbol, onClose, onSave, onDelet
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    const parsedTarget = Math.max(1, Number(target) || 1);
+    const MAX_VAL = 1_000_000_000_000;
+    const parsedTarget = Math.min(MAX_VAL, Math.max(1, Number(target) || 1));
     const safeTarget = gauge === "team" ? Math.min(8, parsedTarget) : parsedTarget;
-    const parsedCur = Math.max(0, Number(cur) || 0);
+    const parsedCur = Math.min(MAX_VAL, Math.max(0, Number(cur) || 0));
     const parsedInc = incText
       .split(/[,\s;]+/)
       .map((s) => Number(s.replace(",", ".")))
-      .filter((n) => Number.isFinite(n) && n > 0)
+      .filter((n) => Number.isFinite(n) && n > 0 && n <= MAX_VAL)
       .slice(0, 3);
+    const cleanedSteps = steps
+      .map((s) => ({ ...s, label: s.label.trim().slice(0, 120) }))
+      .filter((s) => s.label.length > 0)
+      .slice(0, 8);
 
     onSave({
       ...goal,
-      categoryLabel: tag.trim().slice(0, 40) || "Objectif",
+      categoryLabel: tag.trim().slice(0, 40) || dict.act6.formTag,
       title: title.trim().slice(0, 100),
       gauge,
       currentValue: parsedCur,
       targetValue: safeTarget,
       unit: unit.trim().slice(0, 24),
       incrementSteps: parsedInc.length > 0 ? parsedInc : [1],
-      steps: steps.slice(0, 8),
+      steps: cleanedSteps,
     });
   };
 
@@ -738,6 +747,22 @@ function GoalEditorModal({ goal, isNew, currencySymbol, onClose, onSave, onDelet
           <input required value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className="editorial-input w-full rounded-xl px-3 py-2 text-sm" />
         </div>
 
+        {gauge === "piggy" && (
+          <div className="flex flex-wrap items-center justify-between gap-2 editorial-surface rounded-xl px-3.5 py-2.5">
+            <span className="text-xs font-medium" style={{ color: "var(--ink-secondary)" }}>
+              {dict.act1.currencyLabel}
+            </span>
+            <CurrencyPicker
+              value={currencyCode}
+              compact
+              onChange={(code) => {
+                onChangeCurrency(code);
+                setUnit(formatCurrencySymbol(code));
+              }}
+            />
+          </div>
+        )}
+
         <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1">
             <label className="text-xs font-medium">{dict.act6.formCurrent}</label>
@@ -764,6 +789,7 @@ function GoalEditorModal({ goal, isNew, currencySymbol, onClose, onSave, onDelet
             <div key={s.id} className="flex items-center gap-2">
               <input
                 value={s.label}
+                maxLength={120}
                 onChange={(e) =>
                   setSteps((prev) => prev.map((x) => (x.id === s.id ? { ...x, label: e.target.value } : x)))
                 }
