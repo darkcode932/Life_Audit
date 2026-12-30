@@ -19,8 +19,8 @@ describe("FR / EN i18n parity & verbatim signature", () => {
     const frKeys = collectLeafKeys(dictionaries.fr).sort();
     const enKeys = collectLeafKeys(dictionaries.en).sort();
     expect(frKeys).toEqual(enKeys);
-    expect(dictionaries.fr.footer.copyright).toBe("Copyright to Russel Atebede — Tous droits réservés");
-    expect(dictionaries.en.footer.copyright).toBe("Copyright to Russel Atebede — All rights reserved");
+    expect(dictionaries.fr.footer.copyright).toBe("© Russel Atebede — Tous droits réservés");
+    expect(dictionaries.en.footer.copyright).toBe("© Russel Atebede — All rights reserved");
   });
 });
 

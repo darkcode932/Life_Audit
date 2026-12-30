@@ -33,7 +33,7 @@ describe("Vision Board brief formatter", () => {
     expect(brief).toContain("Virement auto 250 000 F CFA");
     expect(brief).toContain("Attendre 48 heures");
     expect(brief).toContain("Faire moins, mais avec le cœur.");
-    expect(brief).toContain("Copyright to Russel Atebede — Tous droits réservés");
+    expect(brief).toContain("© Russel Atebede — Tous droits réservés");
   });
 
   it("handles empty optional fields cleanly in EN without undefined tokens", () => {
@@ -41,7 +41,7 @@ describe("Vision Board brief formatter", () => {
     const brief = formatVisionBoardBrief(audit, "en");
     expect(brief).not.toContain("undefined");
     expect(brief).toContain("2026 → 2027");
-    expect(brief).toContain("Copyright to Russel Atebede — All rights reserved");
+    expect(brief).toContain("© Russel Atebede — All rights reserved");
   });
 });
 
@@ -112,13 +112,13 @@ describe("Canvas 2D summary poster renderer", () => {
 
     renderSummaryPosterToCanvas(fakeCanvas, auditMin, "fr", "light");
     expect(fillStyles).toContain("#F6F1E7");
-    expect(drawnTexts).toContain("Copyright to Russel Atebede — Tous droits réservés");
+    expect(drawnTexts).toContain("© Russel Atebede — Tous droits réservés");
     expect(coords.every((n) => Number.isFinite(n))).toBe(true);
 
     drawnTexts.length = 0;
     fillStyles.length = 0;
     renderSummaryPosterToCanvas(fakeCanvas, auditMin, "en", "dark");
     expect(fillStyles).toContain("#12100E");
-    expect(drawnTexts).toContain("Copyright to Russel Atebede — All rights reserved");
+    expect(drawnTexts).toContain("© Russel Atebede — All rights reserved");
   });
 });

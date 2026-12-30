@@ -54,7 +54,10 @@ export function Act4SeasonsPriorities({ onNext, onBack }: Act4SeasonsPrioritiesP
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {activeDomains.map((dom) => {
             const isSelected = selectedIds.has(dom.id);
-            const delta = dom.targetScore - dom.currentScore;
+            const delta =
+              dom.currentScore !== null && dom.targetScore !== null
+                ? dom.targetScore - dom.currentScore
+                : null;
             return (
               <button
                 key={dom.id}
@@ -71,7 +74,8 @@ export function Act4SeasonsPriorities({ onNext, onBack }: Act4SeasonsPrioritiesP
                     className="font-num text-[11px] font-medium"
                     style={{ color: isSelected ? "var(--accent-primary)" : "var(--ink-muted)" }}
                   >
-                    {dom.currentScore} → {dom.targetScore} ({delta >= 0 ? `+${delta}` : delta})
+                    {dom.currentScore ?? "—"} → {dom.targetScore ?? "—"}
+                    {delta !== null ? ` (${delta >= 0 ? `+${delta}` : delta})` : ""}
                   </span>
                   <span
                     className="text-[10px] px-2 py-0.5 rounded-full inline-flex items-center gap-1"

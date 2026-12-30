@@ -28,8 +28,8 @@ export function createDefaultDomains(): DomainEntry[] {
     id,
     isCustom: false,
     active: true,
-    currentScore: 5,
-    targetScore: 7,
+    currentScore: null,
+    targetScore: null,
     presentNote: "",
     targetCriteria: "",
   }));

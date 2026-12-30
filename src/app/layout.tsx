@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "@/lib/theme/useTheme";
 import { LocaleProvider } from "@/lib/i18n/useLocale";
 import { AuditProvider } from "@/lib/state/useAuditStore";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-serif",
   display: "swap",
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="fr"
       data-theme="light"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${jakarta.variable} ${jetbrains.variable}`}
+      className={`${newsreader.variable} ${jakarta.variable} ${jetbrains.variable}`}
     >
       <head>
         <script>{THEME_INIT_SCRIPT}</script>

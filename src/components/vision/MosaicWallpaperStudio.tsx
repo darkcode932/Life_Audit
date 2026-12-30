@@ -279,7 +279,7 @@ export function MosaicWallpaperStudio() {
             ref={fileInputRef}
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept="image/*"
             className="hidden"
             onChange={(e) => {
               if (e.target.files?.length) {
@@ -351,7 +351,7 @@ export function MosaicWallpaperStudio() {
               <button
                 type="button"
                 onClick={() => setFormat("pc")}
-                className="h-11 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[44px] rounded-lg border text-sm font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 style={{
                   borderColor: format === "pc" ? "var(--accent-primary)" : "var(--border-hairline)",
                   backgroundColor: format === "pc" ? "var(--bg-surface)" : "transparent",
@@ -364,7 +364,7 @@ export function MosaicWallpaperStudio() {
               <button
                 type="button"
                 onClick={() => setFormat("mobile")}
-                className="h-11 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[44px] rounded-lg border text-sm font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 style={{
                   borderColor: format === "mobile" ? "var(--accent-primary)" : "var(--border-hairline)",
                   backgroundColor: format === "mobile" ? "var(--bg-surface)" : "transparent",

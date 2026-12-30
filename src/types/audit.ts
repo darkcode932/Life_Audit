@@ -17,8 +17,8 @@ export interface DomainEntry {
   isCustom: boolean;
   customLabel?: string;
   active: boolean;
-  currentScore: number; // integer 1..10
-  targetScore: number; // integer 1..10
+  currentScore: number | null; // integer 1..10 or null when unrated
+  targetScore: number | null; // integer 1..10 or null when unrated
   presentNote: string;
   targetCriteria: string;
 }

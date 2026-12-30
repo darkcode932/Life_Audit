@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { LifeAuditData, ValidationResult } from "@/types/audit";
 import { MAX_ACTIVE_DOMAINS, MAX_AUDIT_YEAR, MAX_PRIORITIES, MIN_ACTIVE_DOMAINS, MIN_AUDIT_YEAR } from "./defaults";
 
-export const MAX_IMPORT_BYTES = 524_288; // 512 KB
+export const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MB (supports backups with embedded goal photos)
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -12,8 +12,8 @@ const DomainEntrySchema = z
     isCustom: z.boolean(),
     customLabel: z.string().max(60).optional(),
     active: z.boolean(),
-    currentScore: z.number().int().min(1).max(10),
-    targetScore: z.number().int().min(1).max(10),
+    currentScore: z.number().int().min(1).max(10).nullable(),
+    targetScore: z.number().int().min(1).max(10).nullable(),
     presentNote: z.string().max(1500),
     targetCriteria: z.string().max(1500),
   })
@@ -168,7 +168,7 @@ export function parseAndValidateImportText(
   if (!options?.skipSizeLimit) {
     const bytes = new TextEncoder().encode(rawText).byteLength;
     if (bytes > MAX_IMPORT_BYTES) {
-      return { ok: false, code: "FILE_TOO_LARGE", message: "Import file exceeds 512 KB limit." };
+      return { ok: false, code: "FILE_TOO_LARGE", message: "Import file exceeds 5 MB limit." };
     }
   }
 

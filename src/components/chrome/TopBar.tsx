@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Archive, Flame, LayoutGrid, Sun } from "lucide-react";
+import React, { useState } from "react";
+import { Archive, Flame, Settings2, Sun, X } from "lucide-react";
 import type { ActId } from "@/types/audit";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { useTheme } from "@/lib/theme/useTheme";
@@ -15,9 +15,10 @@ interface TopBarProps {
 export function TopBar({ onOpenBackup, onOpenVisionBoard }: TopBarProps) {
   const { locale, toggleLocale, dict } = useLocale();
   const { theme, toggleTheme } = useTheme();
-  const { audit, currentAct, visitedActs, setAct, initVisionBoardFromAudit } = useAuditStore();
+  const { currentAct, setAct, initVisionBoardFromAudit } = useAuditStore();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const handleOpenVisionBoard = () => {
+  const handleOpenVision = () => {
     if (onOpenVisionBoard) {
       onOpenVisionBoard();
     } else {
@@ -26,135 +27,229 @@ export function TopBar({ onOpenBackup, onOpenVisionBoard }: TopBarProps) {
     }
   };
 
-  // Strictly the 5 Acts of the Life Audit — Vision Board lives in its own dedicated space
-  const navActs: Array<{ id: ActId; label: string }> = [
-    { id: 1, label: dict.acts.wheel },
-    { id: 2, label: dict.acts.energy },
-    { id: 3, label: dict.acts.projection },
-    { id: 4, label: dict.acts.seasons },
-    { id: 5, label: dict.acts.report },
+  // Streamlined 5-space navigation (Cap fuses Target + Priorities)
+  const tabs: Array<{ id: ActId; label: string; action: () => void }> = [
+    { id: 1, label: dict.acts.wheel, action: () => setAct(1) },
+    { id: 2, label: dict.acts.energy, action: () => setAct(2) },
+    { id: 3, label: dict.acts.projection, action: () => setAct(3) },
+    { id: 5, label: dict.acts.report, action: () => setAct(5) },
+    { id: 6, label: dict.acts.vision, action: handleOpenVision },
   ];
 
-  const isVisionActive = currentAct === 6;
+  const isTabActive = (id: ActId) =>
+    currentAct === id || (id === 3 && currentAct === 4);
 
   return (
-    <header
-      className="no-print sticky top-0 z-30 backdrop-blur-md border-b"
-      style={{
-        backgroundColor: "color-mix(in srgb, var(--bg-canvas) 84%, transparent)",
-        borderColor: "var(--border-hairline)",
-      }}
-    >
-      <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-        {/* Brand + Year */}
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => setAct(0)}
-            className="font-editorial text-2xl font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity"
-            style={{ color: "var(--ink-primary)" }}
-          >
-            {dict.brand}
-          </button>
-          <span
-            className="hidden sm:inline-flex items-center font-num text-[11px] px-2.5 py-0.5 rounded-full"
-            style={{ backgroundColor: "var(--bg-surface)", color: "var(--ink-secondary)" }}
-          >
-            {audit.auditYear} → {audit.auditYear + 1}
-          </span>
-        </div>
+    <>
+      <header
+        className="no-print sticky top-0 z-30 border-b"
+        style={{
+          backgroundColor: "var(--bg-canvas)",
+          borderColor: "var(--border-hairline)",
+        }}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-15 flex items-center justify-between gap-4">
+          {/* Left: Brand + quiet desktop navigation */}
+          <div className="flex items-center gap-7 min-w-0">
+            <button
+              type="button"
+              onClick={() => setAct(0)}
+              className="font-editorial text-2xl font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity shrink-0"
+              style={{ color: "var(--ink-primary)" }}
+            >
+              {dict.brand}
+            </button>
 
-        {/* Quiet Stepper (desktop, strictly Acts 1..5 of the Life Audit) */}
-        {currentAct > 0 && currentAct < 6 && (
-          <nav aria-label="Progression" className="hidden md:flex items-center gap-5">
-            {navActs.map((step, idx) => {
-              const isActive = currentAct === step.id;
-              const isReachable = visitedActs.includes(step.id) || step.id <= currentAct;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  disabled={!isReachable}
-                  onClick={() => setAct(step.id)}
-                  className="text-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-35 disabled:cursor-default"
-                  style={{
-                    color: isActive ? "var(--accent-primary)" : "var(--ink-secondary)",
-                    fontWeight: isActive ? 600 : 400,
-                  }}
-                >
-                  <span className="font-num text-[10px] opacity-70">{idx + 1}.</span>
-                  <span>{step.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        )}
+            <nav aria-label="Navigation" className="hidden md:flex items-center gap-6">
+              {tabs.map((tab) => {
+                const active = isTabActive(tab.id);
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={tab.action}
+                    className="relative h-15 text-sm transition-colors cursor-pointer"
+                    style={{
+                      color: active ? "var(--ink-primary)" : "var(--ink-muted)",
+                      fontWeight: active ? 600 : 400,
+                    }}
+                  >
+                    <span>{tab.label}</span>
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[2px]"
+                        style={{ backgroundColor: "var(--accent-primary)" }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-        {/* Calm controls: Dedicated Vision Board space, Theme, Language, Backup */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleOpenVisionBoard}
-            aria-current={isVisionActive ? "page" : undefined}
-            className="h-9 px-3 rounded-full border flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors hover:opacity-85"
-            style={{
-              borderColor: isVisionActive ? "var(--accent-primary)" : "var(--border-hairline)",
-              backgroundColor: isVisionActive ? "var(--bg-surface)" : "var(--bg-elevated)",
-              color: isVisionActive ? "var(--accent-primary)" : "var(--ink-primary)",
-            }}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{dict.acts.vision}</span>
-          </button>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "light" ? dict.chrome.switchToDark : dict.chrome.switchToLight}
-            title={theme === "light" ? dict.chrome.themeDark : dict.chrome.themeLight}
-            className="h-9 px-3 rounded-full border flex items-center gap-1.5 text-xs cursor-pointer transition-colors hover:opacity-85"
-            style={{
-              borderColor: "var(--border-hairline)",
-              backgroundColor: "var(--bg-elevated)",
-              color: "var(--ink-secondary)",
-            }}
-          >
-            {theme === "light" ? <Flame className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">
-              {theme === "light" ? dict.chrome.themeDark.split(" ")[0] : dict.chrome.themeLight.split(" ")[0]}
-            </span>
-          </button>
+          {/* Right: Quiet secondary utilities (Desktop) */}
+          <div className="hidden md:flex items-center gap-5 text-sm">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "light" ? dict.chrome.switchToDark : dict.chrome.switchToLight}
+              title={theme === "light" ? dict.chrome.themeDark : dict.chrome.themeLight}
+              className="inline-flex items-center gap-1.5 min-h-[44px] cursor-pointer hover:opacity-80"
+              style={{ color: "var(--ink-secondary)" }}
+            >
+              {theme === "light" ? <Flame className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              <span>
+                {theme === "light"
+                  ? dict.chrome.themeDark.split(" ")[0]
+                  : dict.chrome.themeLight.split(" ")[0]}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={toggleLocale}
-            aria-label="FR / EN"
-            className="h-9 px-3 rounded-full border font-num text-[11px] font-medium cursor-pointer transition-colors hover:opacity-85"
-            style={{
-              borderColor: "var(--border-hairline)",
-              backgroundColor: "var(--bg-elevated)",
-              color: "var(--ink-primary)",
-            }}
-          >
-            {locale === "fr" ? "FR · EN" : "EN · FR"}
-          </button>
+            <button
+              type="button"
+              onClick={toggleLocale}
+              aria-label="FR / EN"
+              className="min-h-[44px] font-medium cursor-pointer hover:opacity-80"
+              style={{ color: "var(--ink-secondary)" }}
+            >
+              {locale === "fr" ? "EN" : "FR"}
+            </button>
 
+            <button
+              type="button"
+              onClick={onOpenBackup}
+              aria-label={dict.chrome.backup}
+              className="inline-flex items-center gap-1.5 min-h-[44px] cursor-pointer hover:opacity-80"
+              style={{ color: "var(--ink-secondary)" }}
+            >
+              <Archive className="w-3.5 h-3.5" />
+              <span>{dict.chrome.backup}</span>
+            </button>
+          </div>
+
+          {/* Right: Single clean Settings trigger on Mobile */}
           <button
             type="button"
-            onClick={onOpenBackup}
-            aria-label={dict.chrome.backup}
-            title={dict.chrome.backup}
-            className="h-9 px-3 rounded-full border flex items-center gap-1.5 text-xs cursor-pointer transition-colors hover:opacity-85"
-            style={{
-              borderColor: "var(--border-hairline)",
-              backgroundColor: "var(--bg-elevated)",
-              color: "var(--ink-secondary)",
-            }}
+            onClick={() => setSettingsOpen(true)}
+            aria-label={dict.chrome.settings}
+            className="md:hidden inline-flex items-center gap-1.5 min-h-[44px] px-2 text-sm font-medium cursor-pointer"
+            style={{ color: "var(--ink-secondary)" }}
           >
-            <Archive className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{dict.chrome.backup}</span>
+            <Settings2 className="w-4 h-4" />
+            <span>{dict.chrome.settings}</span>
           </button>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Mobile Bottom Navigation Bar — Always reachable under the thumb */}
+      <nav
+        aria-label="Navigation mobile"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 border-t"
+        style={{
+          backgroundColor: "var(--bg-canvas)",
+          borderColor: "var(--border-hairline)",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        }}
+      >
+        <div className="grid grid-cols-5 h-14">
+          {tabs.map((tab) => {
+            const active = isTabActive(tab.id);
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={tab.action}
+                className="relative flex items-center justify-center text-xs font-medium cursor-pointer"
+                style={{
+                  color: active ? "var(--accent-primary)" : "var(--ink-muted)",
+                  fontWeight: active ? 600 : 400,
+                }}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-3 h-[2px]"
+                    style={{ backgroundColor: "var(--accent-primary)" }}
+                  />
+                )}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Mobile Settings Sheet (Theme, FR/EN, Backup) */}
+      {settingsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="no-print md:hidden fixed inset-0 z-50 flex items-end justify-center"
+          style={{ backgroundColor: "rgba(17, 16, 14, 0.56)" }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSettingsOpen(false);
+          }}
+        >
+          <div
+            className="w-full rounded-t-2xl p-5 pb-8 space-y-3 border-t"
+            style={{
+              backgroundColor: "var(--bg-elevated)",
+              borderColor: "var(--border-strong)",
+            }}
+          >
+            <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: "var(--border-hairline)" }}>
+              <span className="font-editorial text-2xl font-medium">{dict.chrome.settings}</span>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                aria-label={dict.chrome.close}
+                className="w-11 h-11 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                toggleTheme();
+                setSettingsOpen(false);
+              }}
+              className="w-full min-h-[48px] px-4 rounded-xl editorial-surface flex items-center justify-between text-sm cursor-pointer"
+            >
+              <span>{theme === "light" ? dict.chrome.themeDark : dict.chrome.themeLight}</span>
+              {theme === "light" ? <Flame className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                toggleLocale();
+                setSettingsOpen(false);
+              }}
+              className="w-full min-h-[48px] px-4 rounded-xl editorial-surface flex items-center justify-between text-sm cursor-pointer"
+            >
+              <span>{locale === "fr" ? "English (EN)" : "Français (FR)"}</span>
+              <span className="font-num text-xs">{locale === "fr" ? "FR → EN" : "EN → FR"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsOpen(false);
+                onOpenBackup();
+              }}
+              className="w-full min-h-[48px] px-4 rounded-xl editorial-surface flex items-center justify-between text-sm cursor-pointer"
+            >
+              <span>{dict.chrome.backup}</span>
+              <Archive className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

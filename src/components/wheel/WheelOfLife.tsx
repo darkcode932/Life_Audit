@@ -1,13 +1,11 @@
 "use client";
 
-import React from "react";
-import { motion } from "framer-motion";
+import React, { useId, useRef, useState } from "react";
 import type { DomainEntry, PreviousYearOverlay } from "@/types/audit";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { getDomainShortLabel } from "@/lib/i18n";
 import {
-  buildPolygonPath,
-  buildWedgePath,
+  buildOrganicRingPath,
   computeLabelPositions,
   polarToCartesian,
   spokeAngle,
@@ -20,9 +18,11 @@ interface WheelOfLifeProps {
   previousOverlay?: PreviousYearOverlay;
   size?: "compact" | "full";
   onSelectDomain?: (id: string) => void;
+  /** Optional direct radial drag ("Tirer l'écorce") to score the active domain */
+  onChangeActiveScore?: (score: number) => void;
 }
 
-const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const INNER_RING_SCALES = [0.22, 0.36, 0.5, 0.64, 0.78, 0.9];
 
 export function WheelOfLife({
   domains,
@@ -31,53 +31,120 @@ export function WheelOfLife({
   previousOverlay,
   size = "full",
   onSelectDomain,
+  onChangeActiveScore,
 }: WheelOfLifeProps) {
   const { dict } = useLocale();
+  const uid = useId().replace(/:/g, "");
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [dragging, setDragging] = useState(false);
+
   const activeList = domains.filter((d) => d.active);
   const count = Math.max(1, activeList.length);
 
-  const viewSize = 440;
-  const cx = 220;
-  const cy = 220;
+  const viewSize = 460;
+  const cx = 230;
+  const cy = 230;
   const maxR = 148;
-  const labelR = 174;
+  const labelR = 178;
 
-  const presentPath = buildPolygonPath(
-    activeList.map((d) => d.currentScore),
-    cx,
-    cy,
-    maxR
-  );
-  const targetPath = showTarget
-    ? buildPolygonPath(
-        activeList.map((d) => d.targetScore),
-        cx,
-        cy,
-        maxR
-      )
+  const presentScores = activeList.map((d) => d.currentScore);
+  const targetScores = activeList.map((d) => d.targetScore ?? d.currentScore);
+  const hasAnyPresent = presentScores.some((s) => s !== null);
+  const hasAnyTarget = showTarget && activeList.some((d) => d.targetScore !== null);
+
+  const presentOuterPath = hasAnyPresent
+    ? buildOrganicRingPath(presentScores, cx, cy, maxR, 1)
+    : "";
+  const targetOuterPath = hasAnyTarget
+    ? buildOrganicRingPath(targetScores, cx, cy, maxR, 1)
     : "";
 
   const archivePath = previousOverlay
-    ? buildPolygonPath(
-        activeList.map((d) => previousOverlay.scoresByDomainId[d.id] ?? d.currentScore),
+    ? buildOrganicRingPath(
+        activeList.map((d) => previousOverlay.scoresByDomainId[d.id] ?? null),
         cx,
         cy,
-        maxR
+        maxR,
+        1
       )
     : "";
 
   const labelPositions = computeLabelPositions(count, cx, cy, labelR);
   const activeIndex = activeDomainId ? activeList.findIndex((d) => d.id === activeDomainId) : -1;
+  const activeDomain = activeIndex >= 0 ? activeList[activeIndex] : null;
+
+  const updateScoreFromPointer = (clientX: number, clientY: number) => {
+    if (!onChangeActiveScore || !svgRef.current || activeIndex < 0) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const sx = ((clientX - rect.left) / rect.width) * viewSize;
+    const sy = ((clientY - rect.top) / rect.height) * viewSize;
+    const angle = spokeAngle(activeIndex, count);
+    // Project pointer vector onto active domain's spoke axis
+    const dx = sx - cx;
+    const dy = sy - cy;
+    const projected = dx * Math.cos(angle) + dy * Math.sin(angle);
+    const rawScore = Math.round((projected / maxR) * 10);
+    const clamped = Math.min(10, Math.max(1, rawScore));
+    onChangeActiveScore(clamped);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<SVGCircleElement>) => {
+    if (!onChangeActiveScore) return;
+    e.stopPropagation();
+    (e.currentTarget as SVGCircleElement).setPointerCapture(e.pointerId);
+    setDragging(true);
+    updateScoreFromPointer(e.clientX, e.clientY);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGCircleElement>) => {
+    if (!dragging) return;
+    updateScoreFromPointer(e.clientX, e.clientY);
+  };
+
+  const handlePointerUp = () => {
+    if (dragging) setDragging(false);
+  };
+
+  const activeScoreVal = activeDomain
+    ? showTarget
+      ? activeDomain.targetScore ?? activeDomain.currentScore ?? 5
+      : activeDomain.currentScore ?? 5
+    : null;
+  const activeHandlePt =
+    activeIndex >= 0 && activeScoreVal !== null
+      ? polarToCartesian(cx, cy, (activeScoreVal / 10) * maxR, spokeAngle(activeIndex, count))
+      : null;
 
   return (
-    <div className={size === "compact" ? "w-full max-w-[230px] mx-auto" : "w-full max-w-[430px] mx-auto"}>
+    <div
+      className={
+        size === "compact"
+          ? "w-full max-w-[310px] mx-auto"
+          : "w-full max-w-[440px] mx-auto"
+      }
+    >
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${viewSize} ${viewSize}`}
         role="img"
         aria-label={dict.act5.wheelTitle}
-        className="w-full h-auto overflow-visible select-none"
+        className="w-full h-auto overflow-visible select-none touch-none"
       >
-        {/* Concentric hairline rings (2, 4, 6, 8, 10) */}
+        <defs>
+          <radialGradient id={`wood-${uid}`} cx="50%" cy="50%" r="54%">
+            <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.92" />
+            <stop offset="48%" stopColor="var(--accent-primary)" stopOpacity="0.62" />
+            <stop offset="100%" stopColor="var(--accent-warm)" stopOpacity="0.34" />
+          </radialGradient>
+          <radialGradient id={`target-${uid}`} cx="50%" cy="50%" r="56%">
+            <stop offset="0%" stopColor="var(--accent-secondary)" stopOpacity="0.06" />
+            <stop offset="72%" stopColor="var(--accent-secondary)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--accent-secondary)" stopOpacity="0.34" />
+          </radialGradient>
+        </defs>
+
+        {/* Quiet concentric calibration rings (2, 4, 6, 8, 10) */}
         {[2, 4, 6, 8, 10].map((level) => (
           <circle
             key={level}
@@ -86,21 +153,10 @@ export function WheelOfLife({
             r={(level / 10) * maxR}
             fill="none"
             stroke="var(--ink-primary)"
-            strokeOpacity={level === 10 ? 0.16 : 0.08}
+            strokeOpacity={level === 10 ? 0.16 : 0.07}
             strokeWidth={1}
           />
         ))}
-
-        {/* Highlight wedge for currently focused domain */}
-        {activeIndex >= 0 && (
-          <motion.path
-            d={buildWedgePath(activeIndex, count, cx, cy, maxR)}
-            fill="var(--accent-primary)"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.08 }}
-            transition={{ duration: 0.35, ease: EDITORIAL_EASE }}
-          />
-        )}
 
         {/* Radial spokes */}
         {activeList.map((dom, idx) => {
@@ -113,100 +169,138 @@ export function WheelOfLife({
               y1={cy}
               x2={end.x}
               y2={end.y}
-              stroke={isFocused ? "var(--accent-primary)" : "var(--ink-primary)"}
-              strokeOpacity={isFocused ? 0.55 : 0.11}
+              stroke={
+                isFocused
+                  ? showTarget
+                    ? "var(--accent-secondary)"
+                    : "var(--accent-primary)"
+                  : "var(--ink-primary)"
+              }
+              strokeOpacity={isFocused ? 0.55 : 0.1}
               strokeWidth={isFocused ? 1.5 : 1}
             />
           );
         })}
 
-        {/* Optional Previous Year Archive Overlay */}
+        {/* Previous Year Archive Contour (dotted) */}
         {archivePath && (
           <path
             d={archivePath}
             fill="none"
             stroke="var(--ink-muted)"
-            strokeWidth={1.6}
+            strokeWidth={1.5}
             strokeDasharray="3 5"
-            strokeOpacity={0.7}
+            strokeOpacity={0.75}
           />
         )}
 
-        {/* Target Vision Layer (Act 3 & Act 5) */}
-        {showTarget && targetPath && (
-          <motion.path
-            d={targetPath}
-            animate={{ d: targetPath }}
-            transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
-            fill="var(--accent-secondary)"
-            fillOpacity={0.16}
-            stroke="var(--accent-secondary)"
-            strokeWidth={2}
-            strokeDasharray="6 4"
-            strokeLinejoin="round"
+        {/* Outer Next-Year Growth Ring (Cap / Target layer) */}
+        {hasAnyTarget && targetOuterPath && (
+          <g>
+            <path
+              d={targetOuterPath}
+              fill={`url(#target-${uid})`}
+              stroke="var(--accent-secondary)"
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
+            {[0.88, 0.94].map((sc) => (
+              <path
+                key={`t-ring-${sc}`}
+                d={buildOrganicRingPath(targetScores, cx, cy, maxR, sc)}
+                fill="none"
+                stroke="var(--accent-secondary)"
+                strokeOpacity={0.28}
+                strokeWidth={0.9}
+              />
+            ))}
+          </g>
+        )}
+
+        {/* Organic Beechwood Tree-Ring Layer (Present Year) */}
+        {hasAnyPresent && presentOuterPath && (
+          <g>
+            <path
+              d={presentOuterPath}
+              fill={`url(#wood-${uid})`}
+              stroke="var(--accent-primary)"
+              strokeWidth={1.8}
+              strokeLinejoin="round"
+            />
+            {INNER_RING_SCALES.map((sc, rIdx) => (
+              <path
+                key={`ring-${sc}`}
+                d={buildOrganicRingPath(presentScores, cx, cy, maxR, sc)}
+                fill="none"
+                stroke="var(--bg-canvas)"
+                strokeOpacity={0.24 + rIdx * 0.03}
+                strokeWidth={0.9}
+              />
+            ))}
+          </g>
+        )}
+
+        {/* Core dot */}
+        <circle cx={cx} cy={cy} r={3} fill="var(--bg-canvas)" stroke="var(--accent-primary)" strokeWidth={1.2} />
+
+        {/* Interactive bark drag handle on the focused domain */}
+        {activeHandlePt && (
+          <circle
+            cx={activeHandlePt.x}
+            cy={activeHandlePt.y}
+            r={onChangeActiveScore ? (dragging ? 10 : 8) : 5}
+            fill={showTarget ? "var(--accent-secondary)" : "var(--bg-elevated)"}
+            stroke={showTarget ? "var(--bg-canvas)" : "var(--ink-primary)"}
+            strokeWidth={2.5}
+            className={onChangeActiveScore ? "cursor-grab active:cursor-grabbing" : undefined}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
           />
         )}
 
-        {/* Present Reality Layer */}
-        {presentPath && (
-          <motion.path
-            d={presentPath}
-            animate={{ d: presentPath }}
-            transition={{ duration: 0.42, ease: EDITORIAL_EASE }}
-            fill="var(--accent-primary)"
-            fillOpacity={0.25}
-            stroke="var(--accent-primary)"
-            strokeWidth={2.2}
-            strokeLinejoin="round"
-          />
-        )}
-
-        {/* Score vertices */}
+        {/* Circumference labels + live numeric scores — ALWAYS visible on Desktop & Mobile */}
         {activeList.map((dom, idx) => {
-          const r = (Math.min(10, Math.max(1, dom.currentScore)) / 10) * maxR;
-          const pt = polarToCartesian(cx, cy, r, spokeAngle(idx, count));
+          const pos = labelPositions[idx];
           const isFocused = dom.id === activeDomainId;
+          const shortLabel = getDomainShortLabel(dom, dict);
+          const curTxt = dom.currentScore !== null ? String(dom.currentScore) : "–";
+          const tgtTxt = dom.targetScore !== null ? String(dom.targetScore) : "–";
+
           return (
-            <motion.circle
-              key={`dot-${dom.id}`}
-              cx={pt.x}
-              cy={pt.y}
-              r={isFocused ? 5 : 3.2}
-              animate={{ cx: pt.x, cy: pt.y, r: isFocused ? 5 : 3.2 }}
-              transition={{ duration: 0.35, ease: EDITORIAL_EASE }}
-              fill="var(--accent-primary)"
-              stroke="var(--bg-canvas)"
-              strokeWidth={1.5}
+            <g
+              key={`lbl-${dom.id}`}
               className={onSelectDomain ? "cursor-pointer" : undefined}
               onClick={() => onSelectDomain?.(dom.id)}
-            />
-          );
-        })}
-
-        {/* Center anchor */}
-        <circle cx={cx} cy={cy} r={2.5} fill="var(--ink-muted)" fillOpacity={0.5} />
-
-        {/* Circumference labels */}
-        {size === "full" &&
-          activeList.map((dom, idx) => {
-            const pos = labelPositions[idx];
-            const isFocused = dom.id === activeDomainId;
-            return (
+            >
               <text
-                key={`lbl-${dom.id}`}
                 x={pos.x}
                 y={pos.y + 4}
                 textAnchor={pos.anchor}
-                fontSize={12}
+                fontSize={size === "compact" ? 13.5 : 13}
                 fontWeight={isFocused ? 600 : 400}
-                fill={isFocused ? "var(--accent-primary)" : "var(--ink-secondary)"}
-                className={onSelectDomain ? "cursor-pointer transition-opacity hover:opacity-80" : undefined}
-                onClick={() => onSelectDomain?.(dom.id)}
+                fill={isFocused ? "var(--ink-primary)" : "var(--ink-secondary)"}
               >
-                {getDomainShortLabel(dom, dict)}
+                {shortLabel}{" "}
+                <tspan
+                  fontWeight={600}
+                  fill={
+                    showTarget
+                      ? dom.targetScore !== null
+                        ? "var(--accent-secondary)"
+                        : "var(--ink-muted)"
+                      : dom.currentScore !== null
+                      ? "var(--accent-primary)"
+                      : "var(--ink-muted)"
+                  }
+                >
+                  {showTarget ? `${curTxt}→${tgtTxt}` : curTxt}
+                </tspan>
               </text>
-            );
-          })}
+            </g>
+          );
+        })}
       </svg>
     </div>
   );

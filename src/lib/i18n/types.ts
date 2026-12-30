@@ -33,6 +33,7 @@ export interface Dictionary {
     cancel: string;
     delete: string;
     undo: string;
+    settings: string;
   };
   footer: {
     privacyNote: string;
@@ -49,6 +50,8 @@ export interface Dictionary {
     startCta: string;
     resumeCta: string;
     newAuditCta: string;
+    confirmNewAuditCta: string;
+    freshAuditUndoToast: string;
     importBackup: string;
     importArchiveHint: string;
     archiveAttached: string;
@@ -80,6 +83,9 @@ export interface Dictionary {
     attentionLabel: string;
     editDomainsBtn: string;
     goEnergyBtn: string;
+    clearScore: string;
+    unratedLabel: string;
+    dragHint: string;
   };
   act2: {
     stepLabel: string;
@@ -237,6 +243,12 @@ export interface Dictionary {
     importSuccess: string;
     overlaySuccess: string;
     importErrorPrefix: string;
+    errors: {
+      FILE_TOO_LARGE: string;
+      INVALID_JSON: string;
+      UNSAFE_PAYLOAD: string;
+      SCHEMA_INVALID: string;
+    };
     resetTitle: string;
     resetLead: string;
     resetBtn: string;

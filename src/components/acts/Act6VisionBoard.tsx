@@ -127,54 +127,122 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
   const fmtNum = (n: number) =>
     new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: 2 }).format(n);
 
-  // Opening Wax-Seal Heart Envelope Ritual
+  // Always-available Vision Board tab bar (mobile & desktop, even before unsealing the envelope)
+  const modeTabs = (
+    <div
+      role="tablist"
+      aria-label={dict.acts.vision}
+      className="flex items-center justify-center gap-6 border-b"
+      style={{ borderColor: "var(--border-hairline)" }}
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === "goals"}
+        onClick={() => setActiveTab("goals")}
+        className="relative min-h-[44px] px-2 text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+        style={{
+          color: activeTab === "goals" ? "var(--ink-primary)" : "var(--ink-muted)",
+          fontWeight: activeTab === "goals" ? 600 : 400,
+        }}
+      >
+        <Sparkles className="w-4 h-4" />
+        <span>{dict.act6.tabGoals}</span>
+        {activeTab === "goals" && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[2px]"
+            style={{ backgroundColor: "var(--accent-primary)" }}
+          />
+        )}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === "mosaic"}
+        onClick={() => setActiveTab("mosaic")}
+        className="relative min-h-[44px] px-2 text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+        style={{
+          color: activeTab === "mosaic" ? "var(--ink-primary)" : "var(--ink-muted)",
+          fontWeight: activeTab === "mosaic" ? 600 : 400,
+        }}
+      >
+        <LayoutGrid className="w-4 h-4" />
+        <span>{dict.act6.tabMosaic}</span>
+        {activeTab === "mosaic" && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[2px]"
+            style={{ backgroundColor: "var(--accent-primary)" }}
+          />
+        )}
+      </button>
+    </div>
+  );
+
+  // If user chose Mosaic Studio tab directly, render it immediately (even if envelope is still sealed)
+  if (activeTab === "mosaic") {
+    return (
+      <section className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-10 space-y-8">
+        {modeTabs}
+        <MosaicWallpaperStudio />
+      </section>
+    );
+  }
+
+  // Opening Wax-Seal Heart Envelope Ritual — clean folded-flap geometry
   if (!vb.envelopeOpened) {
     return (
-      <section className="max-w-xl mx-auto px-4 py-14 sm:py-24 text-center space-y-6">
-        <div className="vb-envelope-scene">
+      <section className="max-w-2xl mx-auto px-4 sm:px-8 py-6 sm:py-12 space-y-8 text-center">
+        {modeTabs}
+
+        <div className="space-y-3 pt-4">
+          <h1 className="font-editorial text-4xl sm:text-5xl font-medium">
+            {dict.act6.titlePrefix} {targetYear}
+          </h1>
+          {audit.userName.trim() && (
+            <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+              {audit.userName.trim()} · {dict.act6.envelopeSubtitle}
+            </p>
+          )}
+        </div>
+
+        <div className="vb-envelope-scene max-w-md mx-auto">
           <motion.button
             type="button"
             whileHover={{ scale: 1.015 }}
             whileTap={{ scale: 0.985 }}
             onClick={() => updateVisionBoard((prev) => ({ ...prev, envelopeOpened: true }))}
             aria-label={dict.act6.envelopeHint}
-            className="editorial-card relative w-full aspect-[3/2] rounded-2xl p-8 flex flex-col items-center justify-center gap-3 shadow-xl cursor-pointer overflow-hidden"
-            style={{ borderColor: "var(--border-strong)" }}
+            className="relative w-full aspect-[3/2] rounded-lg flex flex-col items-center justify-center shadow-lg cursor-pointer overflow-hidden border"
+            style={{
+              backgroundColor: "var(--bg-elevated)",
+              borderColor: "var(--border-strong)",
+            }}
           >
-            {/* Subtle envelope fold lines */}
+            {/* True folded triangular envelope flap + subtle interior shadow */}
             <svg
               viewBox="0 0 600 400"
               preserveAspectRatio="none"
               aria-hidden="true"
               className="absolute inset-0 w-full h-full pointer-events-none"
             >
-              <path d="M0 0 L300 185 L600 0" fill="none" stroke="var(--ink-primary)" strokeOpacity="0.14" strokeWidth="2" />
-              <path d="M0 400 L260 205 M600 400 L340 205" fill="none" stroke="var(--ink-primary)" strokeOpacity="0.08" strokeWidth="2" />
+              <polygon points="0,0 600,0 300,215" fill="var(--bg-surface)" />
+              <path d="M0 0 L300 215 L600 0" fill="none" stroke="var(--ink-primary)" strokeOpacity="0.16" strokeWidth="2" />
+              <path d="M0 400 L255 182 M600 400 L345 182" fill="none" stroke="var(--ink-primary)" strokeOpacity="0.1" strokeWidth="1.5" />
             </svg>
 
-            <span className="font-editorial italic text-2xl sm:text-3xl" style={{ color: "var(--accent-primary)" }}>
-              {dict.act6.titlePrefix}
-            </span>
-            <span className="font-editorial text-6xl sm:text-7xl font-medium leading-none">
-              {targetYear}
-            </span>
-            {audit.userName.trim() && (
-              <span className="text-xs tracking-[0.16em] uppercase" style={{ color: "var(--ink-muted)" }}>
-                {audit.userName.trim()} · {dict.act6.envelopeSubtitle}
-              </span>
-            )}
-
-            {/* Wax Heart Seal */}
+            {/* Wax Heart Seal centered on the flap tip */}
             <motion.span
-              animate={{ scale: [1, 1.09, 1] }}
+              animate={{ scale: [1, 1.08, 1] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-              className="mt-3 w-11 h-11 rounded-full flex items-center justify-center shadow-md"
-              style={{ backgroundColor: "#8E2438" }}
+              className="relative z-10 mt-4 w-13 h-13 rounded-full flex items-center justify-center shadow-md"
+              style={{ backgroundColor: "#9A2A3E" }}
             >
-              <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden="true">
                 <path
                   d="M12 21 C5.5 16 2 11.8 2 7.8 C2 4.8 4.4 2.5 7.2 2.5 C9.1 2.5 10.9 3.6 12 5.2 C13.1 3.6 14.9 2.5 16.8 2.5 C19.6 2.5 22 4.8 22 7.8 C22 11.8 18.5 16 12 21Z"
-                  fill="#FBF8F2"
+                  fill="#FCF9F4"
                 />
               </svg>
             </motion.span>
@@ -185,26 +253,23 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
           {dict.act6.envelopeHint}
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-5 pt-1 text-sm">
           <button
             type="button"
-            onClick={() => {
-              updateVisionBoard((prev) => ({ ...prev, envelopeOpened: true }));
-              setActiveTab("mosaic");
-            }}
-            className="editorial-surface h-10 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-85"
+            onClick={() => setActiveTab("mosaic")}
+            className="min-h-[44px] underline underline-offset-4 cursor-pointer"
+            style={{ color: "var(--ink-primary)" }}
           >
-            <LayoutGrid className="w-3.5 h-3.5" style={{ color: "var(--accent-primary)" }} />
-            <span>{dict.act6.openMosaicDirectly}</span>
+            {dict.act6.openMosaicDirectly}
           </button>
 
           <button
             type="button"
             onClick={onBackToReport}
-            className="text-xs inline-flex items-center gap-1.5 cursor-pointer hover:underline"
-            style={{ color: "var(--ink-muted)" }}
+            className="min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+            style={{ color: "var(--ink-secondary)" }}
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             <span>{dict.act6.backToReport}</span>
           </button>
         </div>
@@ -260,49 +325,10 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
   };
 
   return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-8">
-      {/* Dedicated Vision Board Mode Switcher: Interactive Goals vs Mosaic Wallpaper Studio */}
-      <div className="flex justify-center">
-        <div
-          role="tablist"
-          aria-label={dict.acts.vision}
-          className="editorial-surface p-1 rounded-full inline-flex items-center gap-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "goals"}
-            onClick={() => setActiveTab("goals")}
-            className="h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: activeTab === "goals" ? "var(--accent-primary)" : "transparent",
-              color: activeTab === "goals" ? "var(--accent-primary-fg)" : "var(--ink-secondary)",
-            }}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{dict.act6.tabGoals}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "mosaic"}
-            onClick={() => setActiveTab("mosaic")}
-            className="h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: activeTab === "mosaic" ? "var(--accent-primary)" : "transparent",
-              color: activeTab === "mosaic" ? "var(--accent-primary-fg)" : "var(--ink-secondary)",
-            }}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>{dict.act6.tabMosaic}</span>
-          </button>
-        </div>
-      </div>
+    <section className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-10 space-y-8">
+      {modeTabs}
 
-      {activeTab === "mosaic" ? (
-        <MosaicWallpaperStudio />
-      ) : (
-        <>
+      <>
           {/* Top Polaroid Collage Strip */}
       {allPhotos.length > 0 && (
         <div className="flex flex-wrap justify-center gap-3 pb-2">
@@ -631,15 +657,14 @@ export function Act6VisionBoard({ onBackToReport }: Act6VisionBoardProps) {
         <button
           type="button"
           onClick={onBackToReport}
-          className="text-xs inline-flex items-center gap-1.5 cursor-pointer hover:underline"
-          style={{ color: "var(--ink-muted)" }}
+          className="min-h-[44px] text-sm inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+          style={{ color: "var(--ink-secondary)" }}
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" />
           <span>{dict.act6.backToReport}</span>
         </button>
       </div>
-        </>
-      )}
+      </>
 
       <input
         ref={fileInputRef}

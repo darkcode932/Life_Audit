@@ -32,14 +32,14 @@ describe("Global chrome & calm UX", () => {
       </>
     );
 
-    expect(screen.getByText("Copyright to Russel Atebede — Tous droits réservés")).toBeInTheDocument();
+    expect(screen.getByText("© Russel Atebede — Tous droits réservés")).toBeInTheDocument();
     // Ensure zero intimidating security jargon appears in TopBar
     expect(screen.queryByText(/AES-256/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Discret/i)).not.toBeInTheDocument();
 
     const langBtn = screen.getByRole("button", { name: "FR / EN" });
     await user.click(langBtn);
-    expect(screen.getByText("Copyright to Russel Atebede — All rights reserved")).toBeInTheDocument();
+    expect(screen.getByText("© Russel Atebede — All rights reserved")).toBeInTheDocument();
   });
 
   it("requires explicit two-step confirmation before wiping device data in BackupModal", async () => {

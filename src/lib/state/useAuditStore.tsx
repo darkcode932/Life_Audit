@@ -8,6 +8,7 @@ import type {
   GaugeVariant,
   LifeAuditData,
   PriorityPlan,
+  ValidationErrorCode,
   VisionBoardState,
   VisionGoalCard,
 } from "@/types/audit";
@@ -61,12 +62,47 @@ function defaultGaugeForDomain(domainId: string, used: Set<GaugeVariant>): Gauge
   return order.find((g) => !used.has(g)) ?? "plant";
 }
 
-function extractFirstNumber(text: string): number | null {
-  const match = text.replace(/\u00A0/g, " ").match(/\d[\d\s,.]*/);
+export function extractExplicitTarget(text: string, isFinances: boolean): number | null {
+  if (!text || !text.trim()) return null;
+  // Strip clock times (23 h, 7h30, 18:00), calendar years (2026, 2027), scores (7/10), and ages
+  const scrubbed = text
+    .replace(/\u00A0/g, " ")
+    .replace(/\b\d{1,2}\s*h(?:\s*\d{1,2})?\b/gi, " ")
+    .replace(/\b\d{1,2}:\d{2}\b/g, " ")
+    .replace(/\b(?:19|20)\d{2}\b/g, " ")
+    .replace(/\b\d{1,2}\s*\/\s*10\b/g, " ")
+    .replace(/\b\d{1,2}\s*ans\b/gi, " ");
+
+  const parseNumeric = (rawNum: string): number | null => {
+    const compact = rawNum.trim().replace(/\s+/g, "");
+    // Treat comma as decimal only when followed by 1..2 digits (e.g. 2,5 millions), otherwise thousands separator
+    const normalized = /,\d{1,2}$/.test(compact)
+      ? compact.replace(/\./g, "").replace(",", ".")
+      : compact.replace(/,/g, "");
+    const n = Number(normalized);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+
+  if (isFinances) {
+    const moneyRe =
+      /(\d[\d\s.,]*)\s*(milliards?|millions?|m(?![a-zà-ÿ])|k(?![a-zà-ÿ])|f\s*cfa|fcfa|xof|xaf|€|eur|euros?|\$|usd|dollars?|£|gbp|chf|cad|mad|dh)/i;
+    const match = scrubbed.match(moneyRe);
+    if (!match) return null;
+    const base = parseNumeric(match[1]);
+    if (base === null) return null;
+    const unit = match[2].toLowerCase().trim();
+    if (unit.startsWith("milliard")) return Math.round(base * 1_000_000_000);
+    if (unit.startsWith("million") || unit === "m") return Math.round(base * 1_000_000);
+    if (unit === "k") return Math.round(base * 1_000);
+    return Math.round(base);
+  }
+
+  const countableRe =
+    /(\d+(?:[.,]\d+)?)\s*(séances?|seances?|sessions?|livres?|books?|projets?|projects?|voyages?|trips?|pays|countries|certifications?|diplômes?|diplomes?|km|kilomètres?|kilometres?|jours?|days?|semaines?|weeks?|étapes?|etapes?|steps?|jalons?|milestones?|moments?|clients?|vidéos?|videos?|articles?)/i;
+  const match = scrubbed.match(countableRe);
   if (!match) return null;
-  const cleaned = match[0].replace(/\s+/g, "").replace(",", ".");
-  const n = Number(cleaned);
-  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  const base = parseNumeric(match[1]);
+  return base !== null ? Math.round(base) : null;
 }
 
 export interface AuditStoreValue {
@@ -75,6 +111,7 @@ export interface AuditStoreValue {
   currentAct: ActId;
   visitedActs: ActId[];
   hasSavedDraft: boolean;
+  canUndoFreshAudit: boolean;
   storageCorrupted: boolean;
   storagePersisted: boolean;
   hydrated: boolean;
@@ -93,9 +130,11 @@ export interface AuditStoreValue {
   updatePriorityPlan: (domainId: string, patch: Partial<PriorityPlan>) => void;
   initVisionBoardFromAudit: (dict: Dictionary) => void;
   updateVisionBoard: (updater: (prev: VisionBoardState) => VisionBoardState) => void;
-  importBackupText: (raw: string) => { ok: true } | { ok: false; message: string };
-  attachPreviousYearText: (raw: string) => { ok: true; year: number } | { ok: false; message: string };
+  importBackupText: (raw: string) => { ok: true } | { ok: false; code: ValidationErrorCode; message: string };
+  attachPreviousYearText: (raw: string) => { ok: true; year: number } | { ok: false; code: ValidationErrorCode; message: string };
   startFreshAudit: (year?: number) => void;
+  undoFreshAudit: () => void;
+  dismissUndoFreshAudit: () => void;
   wipeDevice: () => void;
 }
 
@@ -113,6 +152,7 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
   const [currentAct, setCurrentAct] = useState<ActId>(0);
   const [visitedActs, setVisitedActs] = useState<ActId[]>([0]);
   const [hasSavedDraft, setHasSavedDraft] = useState(false);
+  const [previousAuditSnapshot, setPreviousAuditSnapshot] = useState<LifeAuditData | null>(null);
   const [storageCorrupted, setStorageCorrupted] = useState(false);
   const [storagePersisted, setStoragePersisted] = useState(true);
   const [hydrated, setHydrated] = useState(false);
@@ -229,8 +269,12 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
         domains: prev.domains.map((d) => {
           if (d.id !== id) return d;
           const next = { ...d, ...patch };
-          next.currentScore = Math.min(10, Math.max(1, Math.round(next.currentScore)));
-          next.targetScore = Math.min(10, Math.max(1, Math.round(next.targetScore)));
+          if (next.currentScore !== null) {
+            next.currentScore = Math.min(10, Math.max(1, Math.round(next.currentScore)));
+          }
+          if (next.targetScore !== null) {
+            next.targetScore = Math.min(10, Math.max(1, Math.round(next.targetScore)));
+          }
           return next;
         }),
       }));
@@ -281,8 +325,8 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
         isCustom: true,
         customLabel: clean,
         active: true,
-        currentScore: 5,
-        targetScore: 7,
+        currentScore: null,
+        targetScore: null,
         presentNote: "",
         targetCriteria: "",
       };
@@ -404,12 +448,12 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
           usedGauges.add(gauge);
           const categoryLabel = getDomainDisplayLabel(domain, dict);
           const isFinances = domain.id === "finances" || gauge === "piggy";
-          const extracted = extractFirstNumber(domain.targetCriteria);
+          const extracted = extractExplicitTarget(domain.targetCriteria, isFinances);
 
           const defaultTarget = isFinances
             ? extracted ?? (prev.currency === "XOF" || prev.currency === "XAF" ? 3_000_000 : 10_000)
             : gauge === "stamps"
-            ? extracted ?? 100
+            ? extracted ?? 48
             : gauge === "plane"
             ? Math.min(8, extracted ?? 3)
             : gauge === "team"
@@ -433,10 +477,14 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
             ? "jalons"
             : "milestones";
 
+          const scoreHint =
+            domain.currentScore !== null && domain.targetScore !== null
+              ? ` (${domain.currentScore} → ${domain.targetScore}/10)`
+              : "";
           const title =
             plan.intention.trim() ||
             domain.targetCriteria.trim().slice(0, 80) ||
-            `${categoryLabel} (${domain.currentScore} → ${domain.targetScore}/10)`;
+            `${categoryLabel}${scoreHint}`;
 
           const steps = [
             plan.firstMicroStep.trim(),
@@ -501,24 +549,28 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
   );
 
   const importBackupText = useCallback(
-    (raw: string): { ok: true } | { ok: false; message: string } => {
+    (raw: string): { ok: true } | { ok: false; code: ValidationErrorCode; message: string } => {
       const res = parseAndValidateImportText(raw);
-      if (!res.ok) return { ok: false, message: res.message };
+      if (!res.ok) return { ok: false, code: res.code, message: res.message };
+      skipFirstSave.current = false;
       setAudit(res.data);
       setStorageCorrupted(false);
       setHasSavedDraft(true);
+      void saveAuditState(res.data).then(({ persisted }) => {
+        setStoragePersisted(persisted);
+      });
       return { ok: true };
     },
     [setAudit]
   );
 
   const attachPreviousYearText = useCallback(
-    (raw: string): { ok: true; year: number } | { ok: false; message: string } => {
+    (raw: string): { ok: true; year: number } | { ok: false; code: ValidationErrorCode; message: string } => {
       const res = parseAndValidateImportText(raw);
-      if (!res.ok) return { ok: false, message: res.message };
+      if (!res.ok) return { ok: false, code: res.code, message: res.message };
       const scoresByDomainId: Record<string, number> = {};
       for (const d of res.data.domains) {
-        if (d.active) scoresByDomainId[d.id] = d.currentScore;
+        if (d.active && d.currentScore !== null) scoresByDomainId[d.id] = d.currentScore;
       }
       mutateAudit((prev) => ({
         ...prev,
@@ -534,14 +586,56 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
 
   const startFreshAudit = useCallback(
     (year?: number) => {
+      const prev = auditRef.current;
+      const hadAnyContent =
+        hasSavedDraft ||
+        prev.domains.some((d) => d.currentScore !== null || d.targetScore !== null || d.presentNote.trim() || d.targetCriteria.trim()) ||
+        Boolean(prev.userName.trim() || prev.mantraNextYear.trim() || prev.wordOfPastYear.trim());
+
+      if (hadAnyContent) {
+        setPreviousAuditSnapshot(prev);
+      }
+
       const fresh = createDefaultAudit(year);
+      // Preserve previous audit scores as archive overlay when starting a newer year
+      const ratedPrevScores: Record<string, number> = {};
+      for (const d of prev.domains) {
+        if (d.active && d.currentScore !== null) ratedPrevScores[d.id] = d.currentScore;
+      }
+      if (Object.keys(ratedPrevScores).length > 0 && fresh.auditYear > prev.auditYear) {
+        fresh.previousYearOverlay = {
+          year: prev.auditYear,
+          scoresByDomainId: ratedPrevScores,
+        };
+      }
+
+      skipFirstSave.current = false;
       setAudit(fresh);
       setStorageCorrupted(false);
       setCurrentAct(1);
       setVisitedActs([0, 1]);
+      void saveAuditState(fresh).then(({ persisted }) => {
+        setStoragePersisted(persisted);
+      });
     },
-    [setAudit]
+    [hasSavedDraft, setAudit]
   );
+
+  const undoFreshAudit = useCallback(() => {
+    if (!previousAuditSnapshot) return;
+    const restored = previousAuditSnapshot;
+    skipFirstSave.current = false;
+    setAudit(restored);
+    setPreviousAuditSnapshot(null);
+    setHasSavedDraft(true);
+    void saveAuditState(restored).then(({ persisted }) => {
+      setStoragePersisted(persisted);
+    });
+  }, [previousAuditSnapshot, setAudit]);
+
+  const dismissUndoFreshAudit = useCallback(() => {
+    setPreviousAuditSnapshot(null);
+  }, []);
 
   const wipeDevice = useCallback(() => {
     wipeAllDeviceData();
@@ -561,6 +655,7 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
       currentAct,
       visitedActs,
       hasSavedDraft,
+      canUndoFreshAudit: previousAuditSnapshot !== null,
       storageCorrupted,
       storagePersisted,
       hydrated,
@@ -582,6 +677,8 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
       importBackupText,
       attachPreviousYearText,
       startFreshAudit,
+      undoFreshAudit,
+      dismissUndoFreshAudit,
       wipeDevice,
     }),
     [
@@ -590,6 +687,7 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
       currentAct,
       visitedActs,
       hasSavedDraft,
+      previousAuditSnapshot,
       storageCorrupted,
       storagePersisted,
       hydrated,
@@ -611,6 +709,8 @@ export function AuditProvider({ children }: { children: React.ReactNode }) {
       importBackupText,
       attachPreviousYearText,
       startFreshAudit,
+      undoFreshAudit,
+      dismissUndoFreshAudit,
       wipeDevice,
     ]
   );

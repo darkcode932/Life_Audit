@@ -28,9 +28,13 @@ export function formatVisionBoardBrief(audit: LifeAuditData, locale: Locale): st
       const dom = activeDomains.find((d) => d.id === p.domainId);
       if (!dom) return;
       const label = getDomainDisplayLabel(dom, dict);
-      const delta = dom.targetScore - dom.currentScore;
-      const deltaStr = delta >= 0 ? `+${delta}` : `${delta}`;
-      lines.push(`### ${idx + 1}. ${label} (${dom.currentScore}/10 → ${dom.targetScore}/10, ${deltaStr})`);
+      const curLabel = dom.currentScore !== null ? `${dom.currentScore}/10` : "—";
+      const tgtLabel = dom.targetScore !== null ? `${dom.targetScore}/10` : "—";
+      const deltaStr =
+        dom.currentScore !== null && dom.targetScore !== null
+          ? `, ${dom.targetScore - dom.currentScore >= 0 ? "+" : ""}${dom.targetScore - dom.currentScore}`
+          : "";
+      lines.push(`### ${idx + 1}. ${label} (${curLabel} → ${tgtLabel}${deltaStr})`);
       if (dom.targetCriteria.trim()) {
         lines.push(`- **${dict.act5.criteriaCol} :** ${dom.targetCriteria.trim()}`);
       }
@@ -52,8 +56,10 @@ export function formatVisionBoardBrief(audit: LifeAuditData, locale: Locale): st
   lines.push(`## ${dict.act5.wheelTitle}`);
   for (const dom of activeDomains) {
     const label = getDomainDisplayLabel(dom, dict);
+    const cur = dom.currentScore !== null ? `${dom.currentScore}/10` : "—";
+    const tgt = dom.targetScore !== null ? `${dom.targetScore}/10` : "—";
     const criteria = dom.targetCriteria.trim() ? ` — ${dom.targetCriteria.trim()}` : "";
-    lines.push(`- ${label} : ${dom.currentScore}/10 → ${dom.targetScore}/10${criteria}`);
+    lines.push(`- ${label} : ${cur} → ${tgt}${criteria}`);
   }
   lines.push("");
 

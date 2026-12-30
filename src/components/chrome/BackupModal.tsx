@@ -42,7 +42,7 @@ export function BackupModal({ open, onClose }: BackupModalProps) {
     if (file.size > MAX_IMPORT_BYTES) {
       setFeedback({
         kind: "err",
-        text: `${dict.backupModal.importErrorPrefix} Import file exceeds 512 KB limit.`,
+        text: `${dict.backupModal.importErrorPrefix} ${dict.backupModal.errors.FILE_TOO_LARGE}`,
       });
       return;
     }
@@ -50,11 +50,19 @@ export function BackupModal({ open, onClose }: BackupModalProps) {
     if (mode === "restore") {
       const res = importBackupText(text);
       if (res.ok) setFeedback({ kind: "ok", text: dict.backupModal.importSuccess });
-      else setFeedback({ kind: "err", text: `${dict.backupModal.importErrorPrefix} ${res.message}` });
+      else
+        setFeedback({
+          kind: "err",
+          text: `${dict.backupModal.importErrorPrefix} ${dict.backupModal.errors[res.code]}`,
+        });
     } else {
       const res = attachPreviousYearText(text);
       if (res.ok) setFeedback({ kind: "ok", text: `${dict.backupModal.overlaySuccess} (${res.year})` });
-      else setFeedback({ kind: "err", text: `${dict.backupModal.importErrorPrefix} ${res.message}` });
+      else
+        setFeedback({
+          kind: "err",
+          text: `${dict.backupModal.importErrorPrefix} ${dict.backupModal.errors[res.code]}`,
+        });
     }
   };
 

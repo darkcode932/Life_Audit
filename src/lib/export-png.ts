@@ -159,11 +159,12 @@ export function renderSummaryPosterToCanvas(
     ctx.fillText(getDomainShortLabel(dom, dict), lx, ly + 8);
   });
 
-  const drawPoly = (scores: number[], stroke: string, fill: string, alpha: number, dashed: boolean) => {
+  const drawPoly = (scores: Array<number | null>, stroke: string, fill: string, alpha: number, dashed: boolean) => {
+    if (!scores.some((s) => s !== null)) return;
     ctx.save();
     ctx.beginPath();
     scores.forEach((s, i) => {
-      const clamped = Math.min(10, Math.max(1, Number.isFinite(s) ? s : 1));
+      const clamped = s === null ? 0.6 : Math.min(10, Math.max(1, Number.isFinite(s) ? s : 1));
       const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
       const r = (clamped / 10) * maxR;
       const x = cx + r * Math.cos(angle);
@@ -235,14 +236,15 @@ export function renderSummaryPosterToCanvas(
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x, y, colW, cardH);
 
-      const delta = dom.targetScore - dom.currentScore;
+      const curStr = dom.currentScore !== null ? `${dom.currentScore}/10` : "—";
+      const tgtStr = dom.targetScore !== null ? `${dom.targetScore}/10` : "—";
+      const deltaPart =
+        dom.currentScore !== null && dom.targetScore !== null
+          ? ` (${dom.targetScore - dom.currentScore >= 0 ? "+" : ""}${dom.targetScore - dom.currentScore})`
+          : "";
       ctx.fillStyle = P.accent;
       ctx.font = '500 20px "JetBrains Mono", monospace';
-      ctx.fillText(
-        `${dom.currentScore}/10 → ${dom.targetScore}/10 (${delta >= 0 ? "+" : ""}${delta})`,
-        x + 28,
-        y + 44
-      );
+      ctx.fillText(`${curStr} → ${tgtStr}${deltaPart}`, x + 28, y + 44);
 
       ctx.fillStyle = P.ink;
       ctx.font = '600 34px "Cormorant Garamond", Georgia, serif';

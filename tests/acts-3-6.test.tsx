@@ -57,7 +57,7 @@ describe("Acts 3, 4, 5 & Act 6 Interactive Vision Board", () => {
     });
 
     wrap(<Act5FinalReport onEdit={() => {}} onOpenVisionBoard={onOpenVision} onOpenBackup={() => {}} />);
-    expect(screen.getByText(/Pont vers ton Vision Board/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Ton Vision Board/i })).toBeInTheDocument();
 
     const copyBtn = screen.getByRole("button", { name: /Copier le brief Vision Board/i });
     await user.click(copyBtn);

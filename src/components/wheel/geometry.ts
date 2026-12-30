@@ -25,18 +25,59 @@ export function spokeAngle(index: number, count: number): number {
 }
 
 export function buildPolygonPath(
-  scores: number[],
+  scores: Array<number | null>,
   cx: number,
   cy: number,
   maxRadius: number
 ): string {
   if (scores.length === 0) return "";
   const pts = scores.map((score, idx) => {
-    const r = (clampScore(score) / 10) * maxRadius;
+    const effective = score === null ? 0.6 : clampScore(score);
+    const r = (effective / 10) * maxRadius;
     return polarToCartesian(cx, cy, r, spokeAngle(idx, scores.length));
   });
   const segments = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`);
   return `${segments.join(" ")} Z`;
+}
+
+/**
+ * Smooth closed Catmull-Rom -> Cubic Bézier tree-ring contour ("Les cernes du hêtre").
+ * Unrated (null) domains dip honestly to the inner core so gaps remain visible.
+ */
+export function buildOrganicRingPath(
+  scores: Array<number | null>,
+  cx: number,
+  cy: number,
+  maxRadius: number,
+  ringScale = 1
+): string {
+  const n = scores.length;
+  if (n < 3) return buildPolygonPath(scores, cx, cy, maxRadius * ringScale);
+
+  const pts: Point[] = scores.map((score, idx) => {
+    const effective = score === null ? 0.85 : clampScore(score);
+    const r = (effective / 10) * maxRadius * ringScale;
+    return polarToCartesian(cx, cy, r, spokeAngle(idx, n));
+  });
+
+  const tension = 0.22;
+  const parts: string[] = [`M ${pts[0].x} ${pts[0].y}`];
+
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
+
+    const c1x = Number((p1.x + (p2.x - p0.x) * tension).toFixed(2));
+    const c1y = Number((p1.y + (p2.y - p0.y) * tension).toFixed(2));
+    const c2x = Number((p2.x - (p3.x - p1.x) * tension).toFixed(2));
+    const c2y = Number((p2.y - (p3.y - p1.y) * tension).toFixed(2));
+
+    parts.push(`C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`);
+  }
+
+  return `${parts.join(" ")} Z`;
 }
 
 export function buildWedgePath(
